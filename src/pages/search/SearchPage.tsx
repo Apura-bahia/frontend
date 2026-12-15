@@ -1,6 +1,6 @@
 import { useLoaderData, useSearchParams } from "react-router-dom";
 import ArticleCard from "../../components/article/ArticleCard";
-import type Article from "../../interfaces/Article";
+import type Article from "../../interfaces/Postagem";
 import styles from "./SearchPage.module.css";
 
 const SearchPage = () => {

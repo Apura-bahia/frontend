@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getArticleImage } from "../article/articlePresentation";
-import type Article from "../../interfaces/Article";
+import type Article from "../../interfaces/Postagem";
 import styles from "./WebStory.module.css";
 
 interface WebStoryProps {

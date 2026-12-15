@@ -1,6 +1,6 @@
 import { useLoaderData, useNavigation } from "react-router";
 import styles from "./Home.module.css"
-import type Article from "../../interfaces/Article";
+import type Article from "../../interfaces/Postagem";
 import Editorial from "../../components/editorial/Editorial";
 import Parceria from "../../components/parceria/Parceria";
 import EditorialSkeleton from "../../components/editorialSkeleton/EditorialSkeleton";
@@ -53,7 +53,6 @@ const Home = () => {
             
             <section className={`${styles.home__section} ${styles.page}`}>
 
-
                 <Editorial 
                     articles={postagens.slice(-5).reverse()} 
                     corFundo="transparent"
@@ -61,7 +60,6 @@ const Home = () => {
                     linkCategoria="/ultimasNoticias"
                 />
                 
-
                 <Parceria/>
 
                 <Editorial 

@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { PostagemController } from "../../controllers/PostagemController";
 import styles from "./CadastroPostagem.module.css";
 import type { UsuarioSelect } from "../../interfaces/Usuario";
-import { CATEGORIAS, STATUS_OPCOES, type ArticleRequest, type Categoria, type Status } from "../../interfaces/Article";
+import { CATEGORIAS, STATUS_OPCOES, type ArticleRequest, type Categoria, type Status } from "../../interfaces/Postagem";
 
 
 

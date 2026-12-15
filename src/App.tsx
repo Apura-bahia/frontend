@@ -7,11 +7,7 @@ function App() {
   return (
     <>
       <Header />
-
-      <main style={{ minHeight: '65vh' }}>
-        <Outlet />
-      </main>
-
+      <Outlet />
       <Footer />
       <ScrollRestoration />
     </>

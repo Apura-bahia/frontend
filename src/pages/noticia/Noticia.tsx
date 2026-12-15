@@ -1,44 +1,49 @@
-import { useLocation, useLoaderData, Link } from "react-router-dom";
-import styles from './Noticia.module.css';
-import type Article from "../../interfaces/Article";
+import { useLocation, useLoaderData, useParams, Link } from "react-router-dom";
+import styles from "./Noticia.module.css";
+import type Postagem from "../../interfaces/Postagem";
 
 interface NoticiaLocationState {
-    noticia?: Article;
+    noticia?: Postagem;
 }
 
 const formatarDataEHora = (dataString?: string) => {
     if (!dataString) return { data: "", hora: "" };
-    
-    let dataNormalizada = dataString.replace(" ", "T").split(".")[0];
-    
+
+    const dataNormalizada = dataString.replace(" ", "T").split(".")[0];
     const dateObj = new Date(dataNormalizada);
-    
+
     if (Number.isNaN(dateObj.getTime())) return { data: "", hora: "" };
 
     const formatadorData = new Intl.DateTimeFormat("pt-BR", {
-        timeZone: "America/Bahia", 
+        timeZone: "America/Bahia",
         day: "numeric",
         month: "long",
-        year: "numeric"
+        year: "numeric",
     });
 
     const formatadorHora = new Intl.DateTimeFormat("pt-BR", {
         timeZone: "America/Bahia",
         hour: "2-digit",
-        minute: "2-digit"
+        minute: "2-digit",
     });
 
-    // Retorna um objeto limpo para usar no layout
     return {
         data: formatadorData.format(dateObj), // Ex: "2 de outubro de 2026"
-        hora: formatadorHora.format(dateObj).replace(":", "h") // Ex: "01h26"
+        hora: formatadorHora.format(dateObj).replace(":", "h"), // Ex: "01h26"
     };
 };
 
 const Noticia = () => {
     const location = useLocation();
-    const todasAsPostagens = useLoaderData() as Article[] | null | undefined;
-    const noticiaBruta = (location.state as NoticiaLocationState | null)?.noticia;
+    const { slug } = useParams<{ slug: string }>();
+    const todasAsPostagens = useLoaderData() as Postagem[] | null | undefined;
+
+    const noticiaState = (location.state as NoticiaLocationState | null)?.noticia;
+    const noticiaBruta: Postagem | undefined =
+        noticiaState ??
+        (Array.isArray(todasAsPostagens)
+            ? todasAsPostagens.find((post) => post.slug === slug)
+            : undefined);
 
     if (!noticiaBruta) {
         return (
@@ -49,39 +54,71 @@ const Noticia = () => {
         );
     }
 
-    const titulo = (noticiaBruta as any)?.titulo || (noticiaBruta as any)?.title || "Notícia não encontrada";
-    
-    const categoriaPrincipal = (noticiaBruta as any)?.categoria?.nome || (noticiaBruta as any)?.categoria || (noticiaBruta as any)?.category || "Política";
-    const chapeu = (noticiaBruta as any)?.chapeu || (noticiaBruta as any)?.hat || categoriaPrincipal;
-    
-    const subtitulo = (noticiaBruta as any)?.subtitulo || (noticiaBruta as any)?.subtitle || "";
-    const conteudo = (noticiaBruta as any)?.conteudo || (noticiaBruta as any)?.content || "<p>Conteúdo indisponível.</p>";
-    const dataPublicacao = (noticiaBruta as any)?.dataPublicacao || (noticiaBruta as any)?.date_created;
-    
-    const nomeAutor = (noticiaBruta as any)?.nomeAutor || (noticiaBruta as any)?.authorName || (noticiaBruta as any)?.autor?.nome || "Redação Apura";
-    const fotoAutor = (noticiaBruta as any)?.fotoAutor || `https://ui-avatars.com/api/?name=${nomeAutor.replace(' ', '+')}&background=0A3622&color=fff`;
-    
-    const imagemCerta = (noticiaBruta as any)?.imagemDestaque || (noticiaBruta as any)?.imagemCapa || (noticiaBruta as any)?.featured_image || (noticiaBruta as any)?.cover_image;
-    const legenda = (noticiaBruta as any)?.legendaImagem || "Imagem: Divulgação";
+    const titulo = noticiaBruta.titulo || "Notícia não encontrada";
 
-    const ultimasNoticias = todasAsPostagens 
+    const editorialPrincipal = Array.isArray(noticiaBruta.editoriais)
+        ? noticiaBruta.editoriais[0]
+        : undefined;
+    const categoriaPrincipal =
+        editorialPrincipal?.nome ||
+        (typeof noticiaBruta.categoria === "string" ? noticiaBruta.categoria : "Geral");
+    const categoriaSlug =
+        editorialPrincipal?.slug ||
+        (typeof categoriaPrincipal === "string" ? categoriaPrincipal.toLowerCase() : "");
+
+    const chapeu = noticiaBruta.chapeu || categoriaPrincipal;
+    const subtitulo = noticiaBruta.subtitulo || "";
+    const conteudo = noticiaBruta.conteudo || "<p>Conteúdo indisponível.</p>";
+
+    const dataPublicacao = noticiaBruta.dataPublicacao || noticiaBruta.dataCriacao;
+    const dataFormatada = formatarDataEHora(dataPublicacao);
+
+    const usuarios = Array.isArray(noticiaBruta.usuarios) ? noticiaBruta.usuarios : [];
+    const primeiroAutor = usuarios[0];
+    const nomeAutor =
+        usuarios.length > 0
+            ? usuarios
+                .map((u) => [u.nome, u.sobrenome].filter(Boolean).join(" "))
+                .join(", ")
+            : noticiaBruta.authorName || "Redação Apura";
+
+    const fotoAutor =
+        primeiroAutor?.fotoUrl ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(nomeAutor)}&background=0A3622&color=fff`;
+
+    const midias = Array.isArray(noticiaBruta.midias) ? noticiaBruta.midias : [];
+    const midiaCapa = midias.find((m) => m.isCapa);
+    const midiasInternas = midias.filter((m) => !m.isCapa);
+
+    const imagemCerta =
+        noticiaBruta.imagemCapa ||
+        midiaCapa?.caminhoUrl ||
+        noticiaBruta.imagemDestaque;
+
+    const legenda = midiaCapa?.legenda
+        ? `${midiaCapa.legenda}${midiaCapa.autor ? ` (${midiaCapa.autor})` : ""}`
+        : "Imagem: Divulgação";
+
+    const intertitulos = Array.isArray(noticiaBruta.intertitulos)
+        ? [...noticiaBruta.intertitulos].sort(
+            (a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)
+        )
+        : [];
+
+    const ultimasNoticias = Array.isArray(todasAsPostagens)
         ? todasAsPostagens
-            .filter((art: any) => art.titulo !== titulo && art.slug !== (noticiaBruta as any).slug)
+            .filter((post) => post.titulo !== titulo && post.slug !== noticiaBruta.slug)
             .reverse()
             .slice(0, 4)
         : [];
 
     return (
         <main className={styles.page__container}>
-            
-            {/* 1. BREADCRUMB (Agora limpo: apenas Home > Categoria) */}
+            {/* 1. BREADCRUMB */}
             <nav className={styles.breadcrumb}>
                 <Link to="/">Home</Link>
                 <span className={styles.breadcrumb__separator}>&gt;</span>
-                <Link to={`/${typeof categoriaPrincipal === 'string' ? categoriaPrincipal.toLowerCase() : ''}`}>
-                    {categoriaPrincipal}
-                </Link>
-                {/* O título cortado que causava poluição visual foi removido daqui */}
+                <Link to={`/${categoriaSlug}`}>{categoriaPrincipal}</Link>
             </nav>
 
             {/* 2. CABEÇALHO FULL-WIDTH */}
@@ -95,41 +132,102 @@ const Noticia = () => {
                         <img src={fotoAutor} alt={`Avatar de ${nomeAutor}`} />
                         <span>Por {nomeAutor}</span>
                     </div>
-                    <div className={styles.meta__date}>
-                        <span>Publicado em {formatarDataEHora(dataPublicacao).data} às {formatarDataEHora(dataPublicacao).hora}</span>
-                    </div>
+                    {dataFormatada.data && (
+                        <div className={styles.meta__date}>
+                            <span>
+                                Publicado em {dataFormatada.data} às {dataFormatada.hora}
+                            </span>
+                        </div>
+                    )}
                 </div>
             </header>
 
             {/* 3. GRID DE CONTEÚDO */}
             <article className={styles.article__grid}>
-                
                 <div className={styles.article__main}>
                     <figure className={styles.article__image__wrapper}>
                         {imagemCerta && (
-                            <img src={imagemCerta} alt={titulo} className={styles.article__image} />
+                            <img
+                                src={imagemCerta}
+                                alt={midiaCapa?.altText || titulo}
+                                className={styles.article__image}
+                            />
                         )}
                         <figcaption className={styles.article__caption}>{legenda}</figcaption>
                     </figure>
 
                     <div className={styles.article__body}>
                         <div dangerouslySetInnerHTML={{ __html: conteudo }} />
+
+                        {intertitulos.length > 0 && (
+                            <section>
+                                {intertitulos.map((item) => {
+                                    const midiaSecao = midiasInternas.find(
+                                        (m) => m.posicao === item.posicao
+                                    );
+                                    return (
+                                        <div key={item.id ?? item.posicao}>
+                                            {item.titulo && (
+                                                <h3 style={{ fontWeight: "bold" }}>
+                                                    {item.titulo}
+                                                </h3>
+                                            )}
+                                            {item.descricao && (
+                                                <p style={{ fontWeight: "normal" }}>
+                                                    {item.descricao}
+                                                </p>
+                                            )}
+                                            {midiaSecao && (
+                                                <figure className={styles.article__image__wrapper}>
+                                                    <img
+                                                        src={midiaSecao.caminhoUrl}
+                                                        alt={midiaSecao.altText || item.titulo}
+                                                        className={styles.article__image}
+                                                    />
+                                                    {midiaSecao.legenda && (
+                                                        <figcaption className={styles.article__caption}>
+                                                            {midiaSecao.legenda}
+                                                            {midiaSecao.autor
+                                                                ? ` (${midiaSecao.autor})`
+                                                                : ""}
+                                                        </figcaption>
+                                                    )}
+                                                </figure>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </section>
+                        )}
                     </div>
                 </div>
 
                 <aside className={styles.article__sidebar}>
-                    
                     {ultimasNoticias.length > 0 && (
                         <div className={styles.sidebar__latest}>
                             <h3 className={styles.sidebar__latest__title}>Últimas Notícias</h3>
                             <div className={styles.sidebar__latest__list}>
-                                {ultimasNoticias.map((art: any) => {
-                                    const artImg = art.imagemDestaque || art.imagemCapa || art.featured_image || art.cover_image || "placeholder.jpg";
-                                    const artTitulo = art.titulo || art.title;
+                                {ultimasNoticias.map((post) => {
+                                    const postImg =
+                                        post.imagemCapa ||
+                                        post.imagemDestaque ||
+                                        "placeholder.jpg";
+                                    const postTitulo = post.titulo || "Sem título";
                                     return (
-                                        <Link key={art.id || art.slug} to={`/noticia/${art.slug}`} state={{ noticia: art }} className={styles.sidebar__latest__card}>
-                                            <img src={artImg} alt={artTitulo} className={styles.sidebar__latest__img} />
-                                            <h4 className={styles.sidebar__latest__cardTitle}>{artTitulo}</h4>
+                                        <Link
+                                            key={post.id || post.slug}
+                                            to={`/noticia/${post.slug}`}
+                                            state={{ noticia: post }}
+                                            className={styles.sidebar__latest__card}
+                                        >
+                                            <img
+                                                src={postImg}
+                                                alt={postTitulo}
+                                                className={styles.sidebar__latest__img}
+                                            />
+                                            <h4 className={styles.sidebar__latest__cardTitle}>
+                                                {postTitulo}
+                                            </h4>
                                         </Link>
                                     );
                                 })}
@@ -137,10 +235,9 @@ const Noticia = () => {
                         </div>
                     )}
                 </aside>
-
             </article>
         </main>
     );
-}
+};
 
 export default Noticia;

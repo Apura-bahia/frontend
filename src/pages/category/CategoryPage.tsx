@@ -1,5 +1,5 @@
 import { useLoaderData, Link } from "react-router-dom";
-import type Article from "../../interfaces/Article";
+import type Article from "../../interfaces/Postagem";
 import styles from "./CategoryPage.module.css";
 import editorialImgFallback from "../../assets/imgs/Futebol-da-Formacao-a-Competicao.jpg";
 

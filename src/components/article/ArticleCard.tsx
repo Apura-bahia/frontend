@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type Article from "../../interfaces/Article";
+import type Article from "../../interfaces/Postagem";
 import { getArticleImage, getArticlePath } from "./articlePresentation";
 import styles from "./ArticleCard.module.css";
 

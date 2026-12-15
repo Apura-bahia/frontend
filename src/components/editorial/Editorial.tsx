@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import styles from "./Editorial.module.css";
-import type Article from "../../interfaces/Article";
+import type Article from "../../interfaces/Postagem";
 
 interface EditorialProps {
     articles: Article[];
     tituloSecao?: string;
     corFundo?: string;
     temaEscuro?: boolean; 
-    linkCategoria?: string; // NOVO: Propriedade para o link do canto direito
+    linkCategoria?: string;
 }
 
 const Editorial = ({ articles, tituloSecao, corFundo, temaEscuro = false, linkCategoria }: EditorialProps) => {

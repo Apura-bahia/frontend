@@ -1,10 +1,12 @@
-
 import type Login from "../interfaces/Login";
 
-export type LoginResponse = {
-    response?: any;    
-}
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
+export type LoginResponse = {
+    token?: string;
+    accessToken?: string;
+    response?: any;
+};
 
 export class LoginValidationError extends Error {
     constructor(message: string) {
@@ -39,9 +41,8 @@ export class LoginController {
     ): Promise<LoginResponse> {
         this.validarCredenciais(credenciais);
 
-        let resposta: Response;
         try {
-            resposta = await fetch("https://backend-8088.onrender.com/api/auth/login", {
+            const resposta = await fetch(`${API_BASE_URL}/api/auth/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -51,6 +52,7 @@ export class LoginController {
                 credentials: "include",
                 signal,
             });
+
             if (!resposta.ok) {
                 if (resposta.status === 401) {
                     throw new LoginRequestError("Email ou senha inválidos.");
@@ -61,10 +63,18 @@ export class LoginController {
                 throw new LoginRequestError(`Não foi possível realizar o login (${resposta.status}).`);
             }
 
-            const dados = await resposta.json() as LoginResponse;
+            const dados = (await resposta.json()) as LoginResponse;
+            const token = dados.token ?? dados.accessToken ?? dados.response?.token;
+            if (token) {
+                localStorage.setItem("token", token);
+            }
+
             return dados;
         } catch (error) {
             if (error instanceof DOMException && error.name === "AbortError") {
+                throw error;
+            }
+            if (error instanceof LoginRequestError) {
                 throw error;
             }
             throw new LoginRequestError("Não foi possível conectar ao servidor.");
