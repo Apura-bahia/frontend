@@ -78,8 +78,8 @@ const Noticia = () => {
     const nomeAutor =
         usuarios.length > 0
             ? usuarios
-                .map((u) => [u.nome, u.sobrenome].filter(Boolean).join(" "))
-                .join(", ")
+                  .map((u) => [u.nome, u.sobrenome].filter(Boolean).join(" "))
+                  .join(", ")
             : noticiaBruta.authorName || "Redação Apura";
 
     const fotoAutor =
@@ -87,29 +87,34 @@ const Noticia = () => {
         `https://ui-avatars.com/api/?name=${encodeURIComponent(nomeAutor)}&background=0A3622&color=fff`;
 
     const midias = Array.isArray(noticiaBruta.midias) ? noticiaBruta.midias : [];
-    const midiaCapa = midias.find((m) => m.isCapa);
-    const midiasInternas = midias.filter((m) => !m.isCapa);
+    const midiaCapa =
+        midias.find((m) => m.isCapa) ??
+        midias.find((m) => m.caminhoUrl === noticiaBruta.imagemCapa);
 
     const imagemCerta =
         noticiaBruta.imagemCapa ||
         midiaCapa?.caminhoUrl ||
         noticiaBruta.imagemDestaque;
 
-    const legenda = midiaCapa?.legenda
-        ? `${midiaCapa.legenda}${midiaCapa.autor ? ` (${midiaCapa.autor})` : ""}`
-        : "Imagem: Divulgação";
+    const fonteMidia = midiaCapa?.autor?.trim()
+        ? `Fonte: ${midiaCapa.autor.trim()}`
+        : "Fonte: Divulgação";
+
+    const legenda = midiaCapa?.legenda?.trim()
+        ? `${midiaCapa.legenda.trim()} (${fonteMidia})`
+        : fonteMidia;
 
     const intertitulos = Array.isArray(noticiaBruta.intertitulos)
         ? [...noticiaBruta.intertitulos].sort(
-            (a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)
-        )
+              (a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)
+          )
         : [];
 
     const ultimasNoticias = Array.isArray(todasAsPostagens)
         ? todasAsPostagens
-            .filter((post) => post.titulo !== titulo && post.slug !== noticiaBruta.slug)
-            .reverse()
-            .slice(0, 4)
+              .filter((post) => post.titulo !== titulo && post.slug !== noticiaBruta.slug)
+              .reverse()
+              .slice(0, 4)
         : [];
 
     return (
@@ -161,42 +166,20 @@ const Noticia = () => {
 
                         {intertitulos.length > 0 && (
                             <section>
-                                {intertitulos.map((item) => {
-                                    const midiaSecao = midiasInternas.find(
-                                        (m) => m.posicao === item.posicao
-                                    );
-                                    return (
-                                        <div key={item.id ?? item.posicao}>
-                                            {item.titulo && (
-                                                <h3 style={{ fontWeight: "bold" }}>
-                                                    {item.titulo}
-                                                </h3>
-                                            )}
-                                            {item.descricao && (
-                                                <p style={{ fontWeight: "normal" }}>
-                                                    {item.descricao}
-                                                </p>
-                                            )}
-                                            {midiaSecao && (
-                                                <figure className={styles.article__image__wrapper}>
-                                                    <img
-                                                        src={midiaSecao.caminhoUrl}
-                                                        alt={midiaSecao.altText || item.titulo}
-                                                        className={styles.article__image}
-                                                    />
-                                                    {midiaSecao.legenda && (
-                                                        <figcaption className={styles.article__caption}>
-                                                            {midiaSecao.legenda}
-                                                            {midiaSecao.autor
-                                                                ? ` (${midiaSecao.autor})`
-                                                                : ""}
-                                                        </figcaption>
-                                                    )}
-                                                </figure>
-                                            )}
-                                        </div>
-                                    );
-                                })}
+                                {intertitulos.map((item) => (
+                                    <div key={item.id ?? item.posicao}>
+                                        {item.titulo && (
+                                            <h3 style={{ fontWeight: "bold" }}>
+                                                {item.titulo}
+                                            </h3>
+                                        )}
+                                        {item.descricao && (
+                                            <p style={{ fontWeight: "normal" }}>
+                                                {item.descricao}
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
                             </section>
                         )}
                     </div>

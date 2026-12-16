@@ -1,5 +1,5 @@
 import { useLoaderData, Link } from "react-router-dom";
-import type Article from "../../interfaces/Postagem";
+import type Postagem from "../../interfaces/Postagem";
 import styles from "./CategoryPage.module.css";
 import editorialImgFallback from "../../assets/imgs/Futebol-da-Formacao-a-Competicao.jpg";
 
@@ -7,36 +7,68 @@ interface CategoryPageProps {
     category: string;
 }
 
-// Função para extrair apenas a hora da data de publicação (Ex: "11h46")
-const formatarHora = (data?: string) => {
-    if (!data) return "";
-    const dateObj = new Date(data);
-    if (Number.isNaN(dateObj.getTime())) return "";
-    const horas = String(dateObj.getHours()).padStart(2, '0');
-    const minutos = String(dateObj.getMinutes()).padStart(2, '0');
-    return `${horas}h${minutos}`;
+const normalizarTexto = (valor?: string) => {
+    if (!valor) return "";
+    return String(valor)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toUpperCase();
+};
+
+const normalizarData = (data?: string) => {
+    if (!data) return null;
+    const dateObj = new Date(data.replace(" ", "T").split(".")[0]);
+    return Number.isNaN(dateObj.getTime()) ? null : dateObj;
+};
+
+const obterAlvosCategoria = (catNormalizada: string): string[] => {
+    if (catNormalizada === "ESPORTE" || catNormalizada === "ESPORTES") {
+        return ["ESPORTE", "ESPORTES"];
+    }
+    if (catNormalizada === "MUNICIPIOS" || catNormalizada === "MUNICIPIO") {
+        return ["MUNICIPIOS", "MUNICIPIO", "CAMACARI", "SALVADOR"];
+    }
+    return [catNormalizada];
 };
 
 const CategoryPage = ({ category }: CategoryPageProps) => {
-    const articles = useLoaderData() as Article[] | null | undefined;
-    
-    // Normalização para o filtro
-    const normalizarCategoria = (valor?: string) => {
-        if (!valor) return "";
-        return String(valor).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-    };
+    const postagens = useLoaderData() as Postagem[] | null | undefined;
 
-    const catProcurada = normalizarCategoria(category);
+    const catProcurada = normalizarTexto(category);
+    const alvosCategoria = obterAlvosCategoria(catProcurada);
 
-    const categoryArticles = Array.isArray(articles) ? articles.filter((article: any) => {
-        const catBanco = article.categoria || article.category || article.chapeu || "";
-        return normalizarCategoria(catBanco) === catProcurada;
-    }) : [];
+    const categoryArticles = Array.isArray(postagens)
+        ? postagens
+              .filter((post) => {
+                  if (
+                      catProcurada === "ULTIMAS NOTICIAS" ||
+                      catProcurada === "ULTIMASNOTICIAS"
+                  ) {
+                      return true;
+                  }
+
+                  if (Array.isArray(post.editoriais) && post.editoriais.length > 0) {
+                      return post.editoriais.some(
+                          (ed) =>
+                              alvosCategoria.includes(normalizarTexto(ed.slug)) ||
+                              alvosCategoria.includes(normalizarTexto(ed.nome))
+                      );
+                  }
+
+                  const catFallback = post.categoria || post.chapeu || "";
+                  return alvosCategoria.includes(normalizarTexto(catFallback));
+              })
+              .sort((a, b) => {
+                  const timeA = normalizarData(a.dataPublicacao || a.dataCriacao)?.getTime() ?? 0;
+                  const timeB = normalizarData(b.dataPublicacao || b.dataCriacao)?.getTime() ?? 0;
+                  return timeB - timeA;
+              })
+        : [];
 
     return (
         <main className={styles.page}>
-            
-            {/* BREADCRUMB LIMPO */}
+            {/* BREADCRUMB */}
             <nav className={styles.breadcrumb}>
                 <Link to="/">Home</Link>
                 <span className={styles.breadcrumb__separator}>&gt;</span>
@@ -50,36 +82,52 @@ const CategoryPage = ({ category }: CategoryPageProps) => {
                     Confira aqui as principais notícias sobre {category}: análises aprofundadas, tendências e informações relevantes.
                 </p>
             </header>
-            
-            {/* LINHA DO TEMPO (TIMELINE) */}
+
+            {/* LISTA DE NOTÍCIAS */}
             {categoryArticles.length > 0 ? (
-                <div className={styles.timeline}>
-                    {categoryArticles.map((article: any) => {
-                        const titulo = article.titulo || article.title || "Notícia sem título";
-                        const subtitulo = article.subtitulo || article.subtitle || "";
-                        const chapeu = article.chapeu || article.hat || article.categoria || category;
-                        const imagem = article.imagemDestaque || article.imagemCapa || article.featured_image || article.cover_image || editorialImgFallback;
-                        const hora = formatarHora(article.dataPublicacao || article.date_created);
+                <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                    {categoryArticles.map((post) => {
+                        const titulo = post.titulo || "Notícia sem título";
+                        const subtitulo = post.subtitulo || "";
+                        const chapeu =
+                            post.chapeu ||
+                            post.editoriais?.[0]?.nome ||
+                            (typeof post.categoria === "string" ? post.categoria : undefined) ||
+                            category;
+
+                        const midiaCapa =
+                            post.midias?.find((m) => m.isCapa) ??
+                            post.midias?.find((m) => m.caminhoUrl === post.imagemCapa);
+
+                        const imagem =
+                            post.imagemCapa ||
+                            midiaCapa?.caminhoUrl ||
+                            post.imagemDestaque ||
+                            editorialImgFallback;
+
+                        const altImagem = midiaCapa?.altText || titulo;
 
                         return (
-                            <article key={article.id || article.slug} className={styles.timeline__item}>
-                                
-                                {/* Elementos visuais da Timeline */}
-                                <div className={styles.timeline__time}>{hora}</div>
-                                <div className={styles.timeline__dot}></div>
+                            <Link
+                                key={post.id || post.slug}
+                                to={`/noticia/${post.slug}`}
+                                state={{ noticia: post }}
+                                className={styles.card}
+                            >
+                                <img
+                                    src={imagem}
+                                    alt={altImagem}
+                                    className={styles.card__image}
+                                />
 
-                                {/* Cartão da Notícia */}
-                                <Link to={`/noticia/${article.slug}`} state={{ noticia: article }} className={styles.card}>
-                                    <img src={imagem} alt={titulo} className={styles.card__image} />
-                                    
-                                    <div className={styles.card__content}>
-                                        <span className={styles.card__kicker}>{chapeu}</span>
-                                        <h2 className={styles.card__title}>{titulo}</h2>
-                                        {subtitulo && <p className={styles.card__subtitle}>{subtitulo}</p>}
-                                    </div>
-                                </Link>
-
-                            </article>
+                                <div className={styles.card__content}>
+                                    <span className={styles.card__kicker}>{chapeu}</span>
+                                    <h2 className={styles.card__title}>{titulo}</h2>
+                                    {subtitulo && (
+                                        <p className={styles.card__subtitle}>{subtitulo}</p>
+                                    )}
+                                </div>
+                            </Link>
                         );
                     })}
                 </div>

@@ -1,12 +1,19 @@
 import { useLoaderData, useNavigation } from "react-router";
-import styles from "./Home.module.css"
-import type Article from "../../interfaces/Postagem";
+import styles from "./Home.module.css";
+import type Postagem from "../../interfaces/Postagem";
 import Editorial from "../../components/editorial/Editorial";
 import Parceria from "../../components/parceria/Parceria";
 import EditorialSkeleton from "../../components/editorialSkeleton/EditorialSkeleton";
 
+const normalizarTexto = (valor?: string) =>
+    (valor ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
 const Home = () => {
-    const postagens = useLoaderData() as Article[] | null | undefined;
+    const postagens = useLoaderData() as Postagem[] | null | undefined;
     const navigation = useNavigation();
 
     if (navigation.state === "loading") {
@@ -27,92 +34,101 @@ const Home = () => {
                 <section className={`${styles.home__section} ${styles.page}`}>
                     <Parceria />
                     <div style={{ textAlign: "center", padding: "4rem 1rem", width: "100%" }}>
-                        <h2>Ups! Não foi possível carregar as notícias.</h2>
-                        <p>Estamos a enfrentar uma instabilidade temporária. Tente recarregar a página.</p>
+                        <h2>Ops! Não foi possível carregar as notícias.</h2>
+                        <p>Estamos enfrentando uma instabilidade temporária. Tente recarregar a página.</p>
                     </div>
                 </section>
             </main>
         );
     }
-    
-    const getArticlesByCategory = (category: string) => 
-        postagens.filter(a => 
-            a.categoria?.toUpperCase() === category || 
-            (a as any).category?.toUpperCase() === category
-        ).slice(0, 5); 
 
-    const artigosEsporte = getArticlesByCategory("ESPORTE");
-    const artigosEconomia = getArticlesByCategory("ECONOMIA");
-    const artigosPolitica = getArticlesByCategory("POLITICA");
-    const artigosEntretenimento = getArticlesByCategory("ENTRETENIMENTO");
-    const artigosMunicipios = getArticlesByCategory("MUNICIPIOS");
-    const artigosGeral = getArticlesByCategory("GERAL");
+    const getPostagensPorEditorial = (...slugsOuNomes: string[]) => {
+        const alvos = slugsOuNomes.map(normalizarTexto);
+
+        return postagens
+            .filter((post) => {
+                if (Array.isArray(post.editoriais) && post.editoriais.length > 0) {
+                    return post.editoriais.some(
+                        (ed) =>
+                            alvos.includes(normalizarTexto(ed.slug)) ||
+                            alvos.includes(normalizarTexto(ed.nome))
+                    );
+                }
+
+                return alvos.includes(normalizarTexto(post.categoria));
+            })
+            .slice(0, 5);
+    };
+
+    const artigosEconomia = getPostagensPorEditorial("economia");
+    const artigosEsporte = getPostagensPorEditorial("esporte", "esportes");
+    const artigosMunicipios = getPostagensPorEditorial("municipios", "camacari", "salvador");
+    const artigosEntretenimento = getPostagensPorEditorial("entretenimento");
+    const artigosGeral = getPostagensPorEditorial("geral");
+    const artigosPolitica = getPostagensPorEditorial("politica");
 
     return (
         <main>
-            
             <section className={`${styles.home__section} ${styles.page}`}>
-
-                <Editorial 
-                    articles={postagens.slice(-5).reverse()} 
+                <Editorial
+                    articles={postagens.slice(-5).reverse()}
                     corFundo="transparent"
                     temaEscuro={false}
                     linkCategoria="/ultimasNoticias"
                 />
-                
-                <Parceria/>
 
-                <Editorial 
-                    articles={artigosEconomia} 
-                    tituloSecao="Economia" 
+                <Parceria />
+
+                <Editorial
+                    articles={artigosEconomia}
+                    tituloSecao="Economia"
                     corFundo="#0A3622"
-                    temaEscuro={true} 
+                    temaEscuro={true}
                     linkCategoria="/economia"
-                />  
-    
-                <Editorial 
-                    articles={artigosEsporte} 
-                    tituloSecao="Esporte" 
-                    corFundo="#112A46" 
-                    temaEscuro={true} 
-                    linkCategoria="/esporte"
-                />             
+                />
 
-                <Editorial 
-                    articles={artigosMunicipios} 
-                    tituloSecao="Municípios" 
+                <Editorial
+                    articles={artigosEsporte}
+                    tituloSecao="Esporte"
+                    corFundo="#112A46"
+                    temaEscuro={true}
+                    linkCategoria="/esporte"
+                />
+
+                <Editorial
+                    articles={artigosMunicipios}
+                    tituloSecao="Municípios"
                     corFundo="#1d3536"
                     temaEscuro={true}
                     linkCategoria="/municipios"
                 />
 
-                <Editorial 
-                    articles={artigosEntretenimento} 
-                    tituloSecao="Entretenimento" 
-                    corFundo="#3b1b42" 
-                    temaEscuro={true} 
+                <Editorial
+                    articles={artigosEntretenimento}
+                    tituloSecao="Entretenimento"
+                    corFundo="#3b1b42"
+                    temaEscuro={true}
                     linkCategoria="/entretenimento"
                 />
 
-                <Editorial 
-                    articles={artigosGeral} 
-                    tituloSecao="Geral" 
-                    corFundo="#222222" 
+                <Editorial
+                    articles={artigosGeral}
+                    tituloSecao="Geral"
+                    corFundo="#222222"
                     temaEscuro={true}
                     linkCategoria="/geral"
-                />       
+                />
 
-                <Editorial 
-                    articles={artigosPolitica} 
-                    tituloSecao="Política" 
+                <Editorial
+                    articles={artigosPolitica}
+                    tituloSecao="Política"
                     corFundo="#ffffff"
                     temaEscuro={false}
                     linkCategoria="/politica"
                 />
-                
-            </section>            
-        </main>
+            </section>
+        </main> 
     );
-}
+};
 
-export default Home;
+export default Home;    
