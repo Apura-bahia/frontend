@@ -1,0 +1,4 @@
+.form__layout {
+    display: grid;
+    gap: var(--space-4);
+}

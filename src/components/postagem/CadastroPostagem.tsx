@@ -1,25 +1,48 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { API_ENDPOINTS } from "../../config/api";
 import { PostagemController } from "../../controllers/PostagemController";
-import styles from "./CadastroPostagem.module.css";
 import type { UsuarioSelect } from "../../interfaces/Usuario";
-import { CATEGORIAS, STATUS_OPCOES, type ArticleRequest, type Categoria, type Status } from "../../interfaces/Postagem";
+import {
+    CATEGORIAS,
+    STATUS_OPCOES,
+    type Categoria,
+    type PostagemRequest,
+    type Status,
+} from "../../interfaces/Postagem";
+import styles from "./CadastroPostagem.module.css";
 
-
+const FORMULARIO_INICIAL: PostagemRequest = {
+    categoria: "MUNICIPIOS",
+    status: "RASCUNHO",
+};
 
 const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined }) => {
-    const [formulario, setFormulario] = useState<ArticleRequest>({} as ArticleRequest);
+    const [formulario, setFormulario] = useState<PostagemRequest>(FORMULARIO_INICIAL);
     const [mensagemErro, setMensagemErro] = useState("");
     const [mensagemSucesso, setMensagemSucesso] = useState("");
     const [estaEnviando, setEstaEnviando] = useState(false);
     const [imagensSelecionadas, setImagensSelecionadas] = useState<File[]>([]);
     const [videoSelecionado, setVideoSelecionado] = useState<File | null>(null);
+    const inputImagensRef = useRef<HTMLInputElement>(null);
+    const inputVideoRef = useRef<HTMLInputElement>(null);
 
     const limparUploads = () => {
         setImagensSelecionadas([]);
         setVideoSelecionado(null);
+
+        if (inputImagensRef.current) {
+            inputImagensRef.current.value = "";
+        }
+
+        if (inputVideoRef.current) {
+            inputVideoRef.current.value = "";
+        }
     };
 
-    const atualizarCampo = <K extends keyof ArticleRequest>(campo: K, valor: ArticleRequest[K]) => {
+    const atualizarCampo = <K extends keyof PostagemRequest>(
+        campo: K,
+        valor: PostagemRequest[K],
+    ) => {
         setFormulario((estadoAtual) => ({
             ...estadoAtual,
             [campo]: valor,
@@ -58,55 +81,64 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
 
             if (imagensSelecionadas.length > 0) {
                 const formData = new FormData();
-
                 formData.append("file", imagensSelecionadas[0]);
 
-                const respostaUpload = await fetch("https://backend-8088.onrender.com/assets/upload", {
+                const respostaUpload = await fetch(API_ENDPOINTS.uploadAsset, {
                     method: "POST",
                     body: formData,
+                    credentials: "include", // remova se /assets/upload for público
                 });
 
                 if (!respostaUpload.ok) {
                     throw new Error("Falha ao enviar a imagem para o servidor.");
                 }
 
-                const dadosUpload = await respostaUpload.json();
+                const dadosUpload: { filename?: string } = await respostaUpload.json();
 
-                urlCapa = `http://localhost:8080/assets/${dadosUpload.filename}`;
+                if (!dadosUpload.filename) {
+                    throw new Error("O servidor não retornou o nome da imagem enviada.");
+                }
+
+                urlCapa = API_ENDPOINTS.asset(dadosUpload.filename);
             }
 
-            // ETAPA 2: Monta o objeto da postagem injetando a URL real do Cloudflare
-            const postagem: ArticleRequest = {
+            const postagem: PostagemRequest = {
                 ...formulario,
-                foto: urlCapa, // <--- Aqui entra a URL pública do R2!
-                autorId: formulario.autorId || (autores && autores.length > 0 ? autores[0].id : undefined),
+                foto: urlCapa,
+                autorId:
+                    formulario.autorId ??
+                    (autores && autores.length > 0 ? autores[0].id : undefined),
                 categoria: formulario.categoria || "MUNICIPIOS",
-                status: formulario.status || "PUBLICADO"
-
+                status: formulario.status || "RASCUNHO",
             };
 
-            if (!postagem.autorId) {
-                throw new Error("Nenhum autor disponível. Verifique se existem usuários cadastrados.");
+            if (postagem.autorId === undefined || postagem.autorId === "") {
+                throw new Error(
+                    "Nenhum autor disponível. Verifique se existem usuários cadastrados.",
+                );
             }
 
-            // ETAPA 3: Salva a notícia no banco de dados
-            await PostagemController.criarPostagem({ ...postagem, status: postagem.status as Status });
+            await PostagemController.criarPostagem(postagem);
 
             setMensagemSucesso("Postagem cadastrada com sucesso!");
-            setFormulario({} as ArticleRequest);
+            setFormulario(FORMULARIO_INICIAL);
             limparUploads();
-
         } catch (error: unknown) {
-            const mensagem = error instanceof Error ? error.message : "Não foi possível cadastrar a postagem.";
+            const mensagem =
+                error instanceof Error
+                    ? error.message
+                    : "Não foi possível cadastrar a postagem.";
             setMensagemErro(mensagem);
         } finally {
             setEstaEnviando(false);
         }
     };
 
-    const alterarCampoTexto = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const alterarCampoTexto = (
+        event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+    ) => {
         const { name, value } = event.target;
-        const campo = name as keyof ArticleRequest;
+        const campo = name as keyof PostagemRequest;
 
         if (campo === "categoria") {
             atualizarCampo(campo, value as Categoria);
@@ -119,16 +151,19 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
         }
 
         if (campo === "autorId") {
-            atualizarCampo(campo, Number(value));
+            atualizarCampo(
+                campo,
+                value ? (/^\d+$/.test(value) ? Number(value) : value) : undefined,
+            );
             return;
         }
 
         setFormulario((estadoAtual) => ({
             ...estadoAtual,
-            [name]: value
+            [name]: value,
         }));
-
-        //atualizarCampo(campo, value as ArticleRequest[keyof ArticleRequest]);
+        setMensagemErro("");
+        setMensagemSucesso("");
     };
 
     const alterarArquivos = (event: ChangeEvent<HTMLInputElement>) => {
@@ -147,7 +182,9 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
     };
 
     const limparFormulario = () => {
-        setFormulario({} as ArticleRequest);
+        setFormulario(FORMULARIO_INICIAL);
+        setMensagemErro("");
+        setMensagemSucesso("");
         limparUploads();
     };
 
@@ -158,7 +195,7 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                     <span className={styles.eyebrow}>Editorial</span>
                     <h2 id="cadastro-postagem-title">Cadastrar nova postagem</h2>
                 </div>
-                <span className={styles.badge}>Rascunho</span>
+                <span className={styles.badge}>{formulario.status ?? "RASCUNHO"}</span>
             </div>
 
             <form className={styles.form} onSubmit={enviarFormulario} noValidate>
@@ -216,15 +253,19 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                         <span>Autor</span>
                         <select
                             name="autorId"
-                            value={formulario.autorId}
+                            value={formulario.autorId ?? autores?.[0]?.id ?? ""}
                             onChange={alterarCampoTexto}
                         >
-                            {autores?.map((autor) => {
-                                return <option key={autor.id} value={autor.id}>{autor.nome}</option>
-                            })}
+                            {!autores?.length && (
+                                <option value="">Nenhum autor disponível</option>
+                            )}
+                            {autores?.map((autor) => (
+                                <option key={autor.id} value={autor.id}>
+                                    {autor.nome}
+                                </option>
+                            ))}
                         </select>
                     </label>
-
 
                     <label className={styles.field}>
                         <span>Status</span>
@@ -256,6 +297,7 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                     <label className={styles.field}>
                         <span>Imagens</span>
                         <input
+                            ref={inputImagensRef}
                             type="file"
                             accept="image/*"
                             multiple
@@ -271,6 +313,7 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                     <label className={styles.field}>
                         <span>Vídeo</span>
                         <input
+                            ref={inputVideoRef}
                             type="file"
                             accept="video/*"
                             onChange={alterarVideo}
@@ -281,11 +324,18 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                             </small>
                         )}
                     </label>
-
                 </div>
 
-                {mensagemErro && <p className={styles.error} role="alert">{mensagemErro}</p>}
-                {mensagemSucesso && <p className={styles.success} role="status">{mensagemSucesso}</p>}
+                {mensagemErro && (
+                    <p className={styles.error} role="alert">
+                        {mensagemErro}
+                    </p>
+                )}
+                {mensagemSucesso && (
+                    <p className={styles.success} role="status">
+                        {mensagemSucesso}
+                    </p>
+                )}
 
                 <div className={styles.actions}>
                     <button type="button" className={styles.secondary} onClick={limparFormulario}>

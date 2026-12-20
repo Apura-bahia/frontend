@@ -1,15 +1,28 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { LoginController, LoginRequestError, LoginValidationError } from "../../controllers/LoginController";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import CardForm from "../../components/layout/cards/CardForm";
+import ContainerInput from "../../components/layout/containerInput/ContainerInput";
+import Button from "../../components/ui/buttons/Button";
+import Form from "../../components/ui/form/Form";
+import ImgElement from "../../components/ui/imgElement/ImgElement";
+import Label from "../../components/ui/label/Label";
+import TextInput from "../../components/ui/textInput/TextInput";
+import {
+    LoginController,
+    LoginRequestError,
+    LoginValidationError,
+} from "../../controllers/LoginController";
 import type LoginCredentials from "../../interfaces/Login";
 import logo from "../../assets/imgs/APURA BAHIA - MARCA - HORIZONTAL - SLOGAN - LARANJA.svg";
 import styles from "./Login.module.css";
 
 const Login = () => {
     const navegar = useNavigate();
-    const [credenciais, setCredenciais] = useState<LoginCredentials>({ email: "", senha: "" });
+    const [credenciais, setCredenciais] = useState<LoginCredentials>({
+        email: "",
+        senha: "",
+    });
     const [mensagemErro, setMensagemErro] = useState("");
-    const [mensagemSucesso, setMensagemSucesso] = useState("");
     const [estaEnviando, setEstaEnviando] = useState(false);
     const emailRef = useRef<HTMLInputElement>(null);
     const controladorRef = useRef<AbortController | null>(null);
@@ -21,15 +34,14 @@ const Login = () => {
     const atualizarCampo = (campo: keyof LoginCredentials, valor: string) => {
         setCredenciais((estadoAtual) => ({ ...estadoAtual, [campo]: valor }));
         setMensagemErro("");
-        setMensagemSucesso("");
     };
 
-    const enviarFormulario = async (event: FormEvent<HTMLFormElement>) => {
+    const submitForm = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         setMensagemErro("");
-        setMensagemSucesso("");
         setEstaEnviando(true);
         controladorRef.current?.abort();
+
         const controlador = new AbortController();
         controladorRef.current = controlador;
 
@@ -56,32 +68,38 @@ const Login = () => {
     };
 
     return (
-        <main className={styles.page}>
-            <section className={styles.panel} aria-labelledby="login-title">
-                <img className={styles.logo} src={logo} alt="Apura Bahia" />
-                <div className={styles.heading}>
-                    <span className={styles.eyebrow}>Gerenciamento</span>
-                    <h1 id="login-title">Acesse sua conta</h1>
-                    <p>Entre para continuar no painel do Apura Bahia.</p>
-                </div>
-                <form className={styles.form} onSubmit={enviarFormulario} noValidate>
-                    <div className={styles.field}>
-                        <label htmlFor="email">Email</label>
-                        <input
+        <section className="pages__section">
+            <CardForm
+                titleHeader="Acesse sua conta"
+                childrenImg={
+                    <ImgElement
+                        src={logo}
+                        alt="Apura Bahia"
+                        width={360}
+                        height={203}
+                        className={styles.section__login__card__img}
+                    />
+                }
+            >
+                <Form onSubmit={submitForm} noValidate>
+                    <ContainerInput className={styles.section__login__field}>
+                        <Label description="E-mail" htmlFor="email" />
+                        <TextInput
                             ref={emailRef}
                             id="email"
                             name="email"
                             type="email"
-                            autoComplete="email"
+                            autoComplete="username"
                             value={credenciais.email}
                             onChange={(event) => atualizarCampo("email", event.target.value)}
                             aria-invalid={Boolean(mensagemErro)}
                             required
                         />
-                    </div>
-                    <div className={styles.field}>
-                        <label htmlFor="senha">Senha</label>
-                        <input
+                    </ContainerInput>
+
+                    <ContainerInput className={styles.section__login__field}>
+                        <Label description="Senha" htmlFor="senha" />
+                        <TextInput
                             id="senha"
                             name="senha"
                             type="password"
@@ -91,15 +109,28 @@ const Login = () => {
                             aria-invalid={Boolean(mensagemErro)}
                             required
                         />
-                    </div>
-                    {mensagemErro && <p className={styles.error} role="alert">{mensagemErro}</p>}
-                    {mensagemSucesso && <p className={styles.success} role="status">{mensagemSucesso}</p>}
-                    <button className={styles.submit} type="submit" disabled={estaEnviando}>
-                        {estaEnviando ? "Entrando..." : "Entrar"}
-                    </button>
-                </form>
-            </section>
-        </main>
+                    </ContainerInput>
+
+                    {mensagemErro && (
+                        <p className={styles.error} role="alert">
+                            {mensagemErro}
+                        </p>
+                    )}
+
+                    <Button
+                        description={estaEnviando ? "Entrando..." : "Entrar"}
+                        type="submit"
+                        size="large"
+                        disabled={estaEnviando}
+                        className={styles.section__login__submit}
+                    />
+                </Form>
+
+                <Link to="/cadastrar-usuario" className={styles.section__login__recovery}>
+                    Cadastrar-se
+                </Link>
+            </CardForm>
+        </section>
     );
 };
 

@@ -1,3 +1,4 @@
+import { API_ENDPOINTS } from "../config/api";
 import type { AuthenticatedUser, SessionResponse } from "../interfaces/Auth";
 import type { UsuarioSelect } from "../interfaces/Usuario";
 
@@ -16,10 +17,11 @@ export class AuthController {
         let resposta: Response;
 
         try {
-            resposta = await fetch("https://backend-8088.onrender.com/api/auth/me", {
+            resposta = await fetch(API_ENDPOINTS.me, {
                 credentials: "include",
                 signal,
             });
+
         } catch (error) {
             if (error instanceof DOMException && error.name === "AbortError") {
                 throw error;
@@ -52,4 +54,26 @@ export class AuthController {
         localStorage.setItem("user", JSON.stringify(usuario));
         return usuario;
     }
+
+    public static async logout(): Promise<void> {
+        let resposta: Response;
+
+        try {
+            resposta = await fetch(API_ENDPOINTS.logout, {
+                method: "POST",
+                credentials: "include",
+            });
+        } catch {
+            throw new AuthSessionError("Não foi possível conectar ao servidor para sair.", 0);
+        }
+
+        if (!resposta.ok && resposta.status !== 401 && resposta.status !== 403) {
+            throw new AuthSessionError("Não foi possível encerrar a sessão.", resposta.status);
+        }
+
+        localStorage.removeItem("user");
+    }
+
 }
+
+

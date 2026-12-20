@@ -1,0 +1,91 @@
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-medium);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease,
+        transform 160ms ease;
+}
+
+.button:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+}
+
+.button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.button:disabled {
+    color: var(--color-disabled-text);
+    background: var(--color-disabled-background);
+    border-color: var(--color-border);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.button__primary {
+    color: var(--color-surface);
+    background: var(--color-primary);
+}
+
+.button__primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.button__secondary {
+    color: var(--color-primary);
+    background: var(--color-surface);
+    border-color: var(--color-border-strong);
+}
+
+.button__secondary:hover:not(:disabled) {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-primary);
+}
+
+.button__confirm {
+    color: var(--color-surface);
+    background: var(--color-confirm);
+}
+
+.button__confirm:hover:not(:disabled) {
+    background: var(--color-confirm-hover);
+}
+
+.button__cancel {
+    color: var(--color-surface);
+    background: var(--color-cancel);
+}
+
+.button__cancel:hover:not(:disabled) {
+    background: var(--color-cancel-hover);
+}
+
+.button__small {
+    min-height: 2.25rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.button__medium {
+    min-height: 2.75rem;
+    padding: 0.7rem 1rem;
+    font-size: 0.9375rem;
+}
+
+.button__large {
+    min-height: 3rem;
+    padding: 0.8rem 1.25rem;
+    font-size: 1rem;
+}

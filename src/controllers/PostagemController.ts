@@ -1,49 +1,58 @@
-import type { ArticleRequest, ArticleResponse } from "../interfaces/Postagem";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-const POSTAGENS_ENDPOINT = `${API_BASE_URL}/postagens`;
+import { API_ENDPOINTS } from "../config/api";
+import type { PostagemRequest, PostagemResponse } from "../interfaces/Postagem";
 
 export class PostagemController {
-    public static async getPostagens(signal?: AbortSignal): Promise<ArticleResponse[]> {
-        try {
-            const response: Response = await fetch(POSTAGENS_ENDPOINT, { signal });
-            if (!response.ok) {
-                throw new Error(`Erro ao buscar postagens: ${response.status}`);
-            }
+    public static async getPostagens(signal?: AbortSignal): Promise<PostagemResponse[]> {
+        const resposta: Response = await fetch(API_ENDPOINTS.articles, { signal });
 
-            const responseData = await response.json();
-            return responseData.data ?? responseData.content ?? responseData;
-        } catch (error: unknown) {
-            console.error(error);
-            throw error;
+        if (!resposta.ok) {
+            throw new Error(`Erro ao buscar postagens: ${resposta.status}`);
         }
+
+        if (resposta.status === 204) {
+            return [];
+        }
+
+        const dados = (await resposta.json()) as
+            | PostagemResponse[]
+            | { data?: PostagemResponse[] }
+            | null;
+
+        if (Array.isArray(dados)) {
+            return dados;
+        }
+
+        return dados?.data ?? [];
     }
 
-    public static async criarPostagem(postagem: ArticleRequest, signal?: AbortSignal): Promise<ArticleResponse> {
-        const token = localStorage.getItem("token");
+    public static async criarPostagem(
+        postagem: PostagemRequest,
+        signal?: AbortSignal,
+    ): Promise<PostagemResponse> {
+        const resposta: Response = await fetch(API_ENDPOINTS.articles, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            credentials: "include",
+            body: JSON.stringify(postagem),
+            signal,
+        });
 
-        try {
-            const response: Response = await fetch(POSTAGENS_ENDPOINT, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                },
-                body: JSON.stringify(postagem),
-                credentials: "include",
-                signal,
-            });
-
-            if (!response.ok) {
-                const erro = await response.text();
-                throw new Error(erro || `Erro ao cadastrar postagem: ${response.status}`);
-            }
-
-            const responseData = await response.json();
-            return responseData.data ?? responseData;
-        } catch (error: unknown) {
-            console.error(error);
-            throw error;
+        if (!resposta.ok) {
+            const erro = await resposta.text();
+            throw new Error(erro || `Erro ao cadastrar postagem: ${resposta.status}`);
         }
+
+        const texto = await resposta.text();
+        if (!texto) {
+            return {};
+        }
+
+        const dados = JSON.parse(texto) as
+            | (PostagemResponse & { data?: PostagemResponse })
+            | null;
+
+        return dados?.data ?? dados ?? {};
     }
 }

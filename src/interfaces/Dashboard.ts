@@ -8,3 +8,11 @@ export interface DashboardSummary {
     midias?: number;
     usuarios?: number;
 }
+
+export type SecaoDashboard = "painel" | "noticias" | "usuarios";
+
+export interface ItemMenuDashboard {
+    id: SecaoDashboard | "midias" | "banners";
+    label: string;
+    disponivel: boolean;
+}
