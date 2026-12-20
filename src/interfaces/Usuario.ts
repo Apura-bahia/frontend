@@ -1,25 +1,29 @@
+// src/interfaces/Usuario.ts
 export interface Usuario {
-    id: number;
+    id: string | number;
     nome: string;
+    sobrenome?: string;
+    email?: string;
+    biografia?: string;
+    fotoUrl?: string;
+    ativo?: boolean;
     cargo?: string;
     especialidade?: string;
-    bio?: string;
     artigosPublicados?: number;
     seguidores?: number;
     avatarUrl?: string;
 }
 
 export interface UsuarioSelect {
-    id: number;
+    id: string | number;
     nome: string;
 }
 
-export interface UsuarioCadastroRequest {
+export interface AtualizarUsuarioRequest {
     nome: string;
-    sobrenome: string;
+    sobrenome?: string;
     email: string;
-    senha: string;
-    biografia: string;
-    fotoUrl: string;
-    cargo: string;
+    biografia?: string;
+    fotoUrl?: string;
+    senha?: string;
 }
