@@ -2,7 +2,6 @@
 import { createBrowserRouter, redirect } from "react-router-dom";
 import App from "../App";
 import Home from "../pages/home/Home";
-import CategoryPage from "../pages/category/CategoryPage";
 import SearchPage from "../pages/search/SearchPage";
 import RouteError from "../pages/RouteError";
 import Login from "../pages/login/Login";
@@ -12,6 +11,7 @@ import Dashboard from "../pages/dashboard/Dashboard";
 import { AuthController, AuthSessionError } from "../controllers/AuthController";
 import Noticia from "../pages/noticia/Noticia";
 import PostagemFormPage from "../pages/dashboard/PostagemFormPage";
+import EditorialPage from "../pages/editorial/EditorialPage";
 
 
 const articlesLoader = ({ request }: { request: Request }) => {
@@ -66,7 +66,7 @@ const router = createBrowserRouter(
                 { path: "busca", element: <SearchPage />, loader: articlesLoader },
                 ...navigationItems.map((item) => ({
                     path: item.path.slice(1),
-                    element: <CategoryPage category={item.category} />,
+                    element: <EditorialPage editorial={item.editorial} />,
                     loader: articlesLoader,
                 })),
                 {

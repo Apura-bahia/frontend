@@ -364,13 +364,13 @@ const Dashboard = () => {
                                         <thead>
                                             <tr>
                                                 <th>Título</th>
-                                                <th>Categoria</th>
                                                 <th>Tags/Editoriais</th>
                                                 <th>Intertítulos</th>
                                                 <th>Status</th>
                                                 <th>Data</th>
                                                 <th>Ações</th>
                                             </tr>
+
                                         </thead>
                                         <tbody>
                                             {noticiasFiltradas.map((item, idx) => {

@@ -1,10 +1,10 @@
 import { useLoaderData, Link } from "react-router-dom";
 import type Postagem from "../../interfaces/Postagem";
-import styles from "./CategoryPage.module.css";
+import styles from "./EditorialPage.module.css";
 import editorialImgFallback from "../../assets/imgs/Futebol-da-Formacao-a-Competicao.jpg";
 
-interface CategoryPageProps {
-    category: string;
+interface EditorialPageProps {
+    editorial: string;
 }
 
 const normalizarTexto = (valor?: string) => {
@@ -22,42 +22,40 @@ const normalizarData = (data?: string) => {
     return Number.isNaN(dateObj.getTime()) ? null : dateObj;
 };
 
-const obterAlvosCategoria = (catNormalizada: string): string[] => {
-    if (catNormalizada === "ESPORTE" || catNormalizada === "ESPORTES") {
+const obterAlvosEditorial = (editorialNormalizado: string): string[] => {
+    if (editorialNormalizado === "ESPORTE" || editorialNormalizado === "ESPORTES") {
         return ["ESPORTE", "ESPORTES"];
     }
-    if (catNormalizada === "MUNICIPIOS" || catNormalizada === "MUNICIPIO") {
+    if (editorialNormalizado === "MUNICIPIOS" || editorialNormalizado === "MUNICIPIO") {
         return ["MUNICIPIOS", "MUNICIPIO", "CAMACARI", "SALVADOR"];
     }
-    return [catNormalizada];
+    return [editorialNormalizado];
 };
 
-const CategoryPage = ({ category }: CategoryPageProps) => {
+const EditorialPage = ({ editorial }: EditorialPageProps) => {
     const postagens = useLoaderData() as Postagem[] | null | undefined;
 
-    const catProcurada = normalizarTexto(category);
-    const alvosCategoria = obterAlvosCategoria(catProcurada);
+    const editorialProcurado = normalizarTexto(editorial);
+    const alvosEditorial = obterAlvosEditorial(editorialProcurado);
 
-    const categoryArticles = Array.isArray(postagens)
+    const editorialArticles = Array.isArray(postagens)
         ? postagens
               .filter((post) => {
                   if (
-                      catProcurada === "ULTIMAS NOTICIAS" ||
-                      catProcurada === "ULTIMASNOTICIAS"
+                      editorialProcurado === "ULTIMAS NOTICIAS" ||
+                      editorialProcurado === "ULTIMASNOTICIAS"
                   ) {
                       return true;
                   }
 
-                  if (Array.isArray(post.editoriais) && post.editoriais.length > 0) {
-                      return post.editoriais.some(
+                  return (
+                      Array.isArray(post.editoriais) &&
+                      post.editoriais.some(
                           (ed) =>
-                              alvosCategoria.includes(normalizarTexto(ed.slug)) ||
-                              alvosCategoria.includes(normalizarTexto(ed.nome))
-                      );
-                  }
-
-                  const catFallback = post.categoria || post.chapeu || "";
-                  return alvosCategoria.includes(normalizarTexto(catFallback));
+                              alvosEditorial.includes(normalizarTexto(ed.slug)) ||
+                              alvosEditorial.includes(normalizarTexto(ed.nome)),
+                      )
+                  );
               })
               .sort((a, b) => {
                   const timeA = normalizarData(a.dataPublicacao || a.dataCriacao)?.getTime() ?? 0;
@@ -72,28 +70,27 @@ const CategoryPage = ({ category }: CategoryPageProps) => {
             <nav className={styles.breadcrumb}>
                 <Link to="/">Home</Link>
                 <span className={styles.breadcrumb__separator}>&gt;</span>
-                <span className={styles.breadcrumb__current}>{category}</span>
+                <span className={styles.breadcrumb__current}>{editorial}</span>
             </nav>
 
-            {/* CABEÇALHO DA CATEGORIA */}
+            {/* CABEÇALHO DO EDITORIAL */}
             <header className={styles.header}>
-                <h1 className={styles.header__title}>{category}</h1>
+                <h1 className={styles.header__title}>{editorial}</h1>
                 <p className={styles.header__description}>
-                    Confira aqui as principais notícias sobre {category}: análises aprofundadas, tendências e informações relevantes.
+                    Confira aqui as principais notícias sobre {editorial}: análises aprofundadas, tendências e informações relevantes.
                 </p>
             </header>
 
             {/* LISTA DE NOTÍCIAS */}
-            {categoryArticles.length > 0 ? (
+            {editorialArticles.length > 0 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-                    {categoryArticles.map((post) => {
+                    {editorialArticles.map((post) => {
                         const titulo = post.titulo || "Notícia sem título";
                         const subtitulo = post.subtitulo || "";
                         const chapeu =
                             post.chapeu ||
-                            post.editoriais?.[0]?.nome ||
-                            (typeof post.categoria === "string" ? post.categoria : undefined) ||
-                            category;
+                            (Array.isArray(post.editoriais) ? post.editoriais[0]?.nome : undefined) ||
+                            editorial;
 
                         const midiaCapa =
                             post.midias?.find((m) => m.isCapa) ??
@@ -132,10 +129,10 @@ const CategoryPage = ({ category }: CategoryPageProps) => {
                     })}
                 </div>
             ) : (
-                <p className={styles.empty}>Nenhuma notícia encontrada nesta categoria.</p>
+                <p className={styles.empty}>Nenhuma notícia encontrada neste editorial.</p>
             )}
         </main>
     );
 };
 
-export default CategoryPage;
+export default EditorialPage;

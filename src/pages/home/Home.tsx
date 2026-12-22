@@ -46,17 +46,15 @@ const Home = () => {
         const alvos = slugsOuNomes.map(normalizarTexto);
 
         return postagens
-            .filter((post) => {
-                if (Array.isArray(post.editoriais) && post.editoriais.length > 0) {
-                    return post.editoriais.some(
+            .filter(
+                (post) =>
+                    Array.isArray(post.editoriais) &&
+                    post.editoriais.some(
                         (ed) =>
                             alvos.includes(normalizarTexto(ed.slug)) ||
-                            alvos.includes(normalizarTexto(ed.nome))
-                    );
-                }
-
-                return alvos.includes(normalizarTexto(post.editoriais.));
-            })
+                            alvos.includes(normalizarTexto(ed.nome)),
+                    ),
+            )
             .slice(0, 5);
     };
 
@@ -74,7 +72,7 @@ const Home = () => {
                     articles={postagens.slice(-5).reverse()}
                     corFundo="transparent"
                     temaEscuro={false}
-                    linkCategoria="/ultimasNoticias"
+                    linkEditorial="/ultimasNoticias"
                 />
 
                 <Parceria />
@@ -84,7 +82,7 @@ const Home = () => {
                     tituloSecao="Economia"
                     corFundo="#0A3622"
                     temaEscuro={true}
-                    linkCategoria="/economia"
+                    linkEditorial="/economia"
                 />
 
                 <Editorial
@@ -92,7 +90,7 @@ const Home = () => {
                     tituloSecao="Esporte"
                     corFundo="#112A46"
                     temaEscuro={true}
-                    linkCategoria="/esporte"
+                    linkEditorial="/esporte"
                 />
 
                 <Editorial
@@ -100,7 +98,7 @@ const Home = () => {
                     tituloSecao="Municípios"
                     corFundo="#1d3536"
                     temaEscuro={true}
-                    linkCategoria="/municipios"
+                    linkEditorial="/municipios"
                 />
 
                 <Editorial
@@ -108,7 +106,7 @@ const Home = () => {
                     tituloSecao="Entretenimento"
                     corFundo="#3b1b42"
                     temaEscuro={true}
-                    linkCategoria="/entretenimento"
+                    linkEditorial="/entretenimento"
                 />
 
                 <Editorial
@@ -116,7 +114,7 @@ const Home = () => {
                     tituloSecao="Geral"
                     corFundo="#222222"
                     temaEscuro={true}
-                    linkCategoria="/geral"
+                    linkEditorial="/geral"
                 />
 
                 <Editorial
@@ -124,11 +122,11 @@ const Home = () => {
                     tituloSecao="Política"
                     corFundo="#ffffff"
                     temaEscuro={false}
-                    linkCategoria="/politica"
+                    linkEditorial="/politica"
                 />
             </section>
-        </main> 
+        </main>
     );
 };
 
-export default Home;    
+export default Home;

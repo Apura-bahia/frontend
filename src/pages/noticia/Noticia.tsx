@@ -59,14 +59,9 @@ const Noticia = () => {
     const editorialPrincipal = Array.isArray(noticiaBruta.editoriais)
         ? noticiaBruta.editoriais[0]
         : undefined;
-    const categoriaPrincipal =
-        editorialPrincipal?.nome ||
-        (typeof noticiaBruta.categoria === "string" ? noticiaBruta.categoria : "Geral");
-    const categoriaSlug =
-        editorialPrincipal?.slug ||
-        (typeof categoriaPrincipal === "string" ? categoriaPrincipal.toLowerCase() : "");
-
-    const chapeu = noticiaBruta.chapeu || categoriaPrincipal;
+    const editorialNome = editorialPrincipal?.nome || "Geral";
+    const editorialSlug = editorialPrincipal?.slug || "geral";
+    const chapeu = noticiaBruta.chapeu || editorialNome;
     const subtitulo = noticiaBruta.subtitulo || "";
     const conteudo = noticiaBruta.conteudo || "<p>Conteúdo indisponível.</p>";
 
@@ -78,8 +73,8 @@ const Noticia = () => {
     const nomeAutor =
         usuarios.length > 0
             ? usuarios
-                  .map((u) => [u.nome, u.sobrenome].filter(Boolean).join(" "))
-                  .join(", ")
+                .map((u) => [u.nome, u.sobrenome].filter(Boolean).join(" "))
+                .join(", ")
             : noticiaBruta.authorName || "Redação Apura";
 
     const fotoAutor =
@@ -106,15 +101,15 @@ const Noticia = () => {
 
     const intertitulos = Array.isArray(noticiaBruta.intertitulos)
         ? [...noticiaBruta.intertitulos].sort(
-              (a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)
-          )
+            (a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)
+        )
         : [];
 
     const ultimasNoticias = Array.isArray(todasAsPostagens)
         ? todasAsPostagens
-              .filter((post) => post.titulo !== titulo && post.slug !== noticiaBruta.slug)
-              .reverse()
-              .slice(0, 4)
+            .filter((post) => post.titulo !== titulo && post.slug !== noticiaBruta.slug)
+            .reverse()
+            .slice(0, 4)
         : [];
 
     return (
@@ -123,7 +118,7 @@ const Noticia = () => {
             <nav className={styles.breadcrumb}>
                 <Link to="/">Home</Link>
                 <span className={styles.breadcrumb__separator}>&gt;</span>
-                <Link to={`/${categoriaSlug}`}>{categoriaPrincipal}</Link>
+                <Link to={`/${editorialSlug}`}>{editorialNome}</Link>
             </nav>
 
             {/* 2. CABEÇALHO FULL-WIDTH */}

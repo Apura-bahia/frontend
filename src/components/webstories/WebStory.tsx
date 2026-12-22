@@ -86,7 +86,10 @@ const WebStory = ({ articles }: WebStoryProps) => {
                             <img className={styles.media} src={getArticleImage(article)} alt="" loading="lazy" />
                         )}
                         <span className={styles.scrim} />
-                        <span className={styles.category}>{article.categoria || "Notícias"}</span>
+                        <span className={styles.editorial}>
+                            {article.editoriais?.[0]?.nome || article.chapeu || "Notícias"}
+                        </span>
+
                         <span className={styles.title}>{article.titulo || "Notícia sem título"}</span>
                         {article.videoUrl && <span className={styles.playIndicator}>▶</span>}
                     </button>
@@ -122,7 +125,10 @@ const WebStory = ({ articles }: WebStoryProps) => {
                             />
                         )}
                         <div className={styles.caption}>
-                            <span>{selectedArticle.categoria || "Notícias"}</span>
+                            <span>
+                                {selectedArticle.editoriais?.[0]?.nome || selectedArticle.chapeu || "Notícias"}
+                            </span>
+
                             <h3>{selectedArticle.titulo || "Notícia sem título"}</h3>
                         </div>
                     </div>

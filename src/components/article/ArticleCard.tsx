@@ -10,7 +10,9 @@ interface ArticleCardProps {
 const ArticleCard = ({ article }: ArticleCardProps) => {
     return (
         <article className={styles.card}>
-            <span className={styles.category}>{article.categoria || "Notícias"}</span>
+            <span className={styles.editorial}>
+                {article.editoriais?.[0]?.nome || article.chapeu || "Notícias"}
+            </span>
             <div className={styles.content}>
                 <img
                     className={styles.image}
@@ -20,7 +22,7 @@ const ArticleCard = ({ article }: ArticleCardProps) => {
                     alt=""
                     loading="lazy"
                 />
-                <Link to={getArticlePath(article)} className={styles.title} state={{noticia: article}} >
+                <Link to={getArticlePath(article)} className={styles.title} state={{ noticia: article }} >
                     {article.titulo || "Notícia sem título"}
                 </Link>
             </div>
