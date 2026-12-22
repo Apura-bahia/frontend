@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "../config/api";
-import type { PostagemRequest, PostagemResponse } from "../interfaces/Postagem";
+import type { PostagemRequest, PostagemResponse, Status } from "../interfaces/Postagem";
 
 export class PostagemController {
     public static async getPostagens(signal?: AbortSignal): Promise<PostagemResponse[]> {
@@ -55,4 +55,42 @@ export class PostagemController {
 
         return dados?.data ?? dados ?? {};
     }
+
+    public static async atualizarPostagem(
+        id: string | number,
+        postagem: PostagemRequest,
+    ): Promise<PostagemResponse> {
+        const resposta = await fetch(API_ENDPOINTS.articlePorId(id), {
+            method: "PUT",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(postagem),
+        });
+
+        if (!resposta.ok) {
+            const erro = await resposta.text();
+            throw new Error(erro || `Erro ao atualizar postagem (${resposta.status}).`);
+        }
+
+        const texto = await resposta.text();
+        return texto ? (JSON.parse(texto) as PostagemResponse) : ({} as PostagemResponse);
+    }
+
+    public static async alterarStatus(
+        id: string | number,
+        status: Status,
+    ): Promise<void> {
+        const resposta = await fetch(API_ENDPOINTS.articleStatus(id), {
+            method: "PATCH",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+        });
+
+        if (!resposta.ok) {
+            const erro = await resposta.text();
+            throw new Error(erro || `Erro ao alterar status (${resposta.status}).`);
+        }
+    }
+
 }

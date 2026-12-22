@@ -11,6 +11,7 @@ import { navigationItems } from "../config/navigation";
 import Dashboard from "../pages/dashboard/Dashboard";
 import { AuthController, AuthSessionError } from "../controllers/AuthController";
 import Noticia from "../pages/noticia/Noticia";
+import PostagemFormPage from "../pages/dashboard/PostagemFormPage";
 
 
 const articlesLoader = ({ request }: { request: Request }) => {
@@ -42,6 +43,18 @@ const router = createBrowserRouter(
         {
             path: "/login",
             element: <Login />,
+            errorElement: <RouteError />,
+        },
+                {
+            path: "/dashboard/postagens/nova",
+            element: <PostagemFormPage />,
+            loader: dashboardLoader,
+            errorElement: <RouteError />,
+        },
+        {
+            path: "/dashboard/postagens/:id",
+            element: <PostagemFormPage />,
+            loader: dashboardLoader,
             errorElement: <RouteError />,
         },
         {

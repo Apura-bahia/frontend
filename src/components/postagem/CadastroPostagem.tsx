@@ -1,137 +1,95 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { API_ENDPOINTS } from "../../config/api";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { PostagemController } from "../../controllers/PostagemController";
+import { usePostagemMidias } from "../../hooks/usePostagemMidias";
 import type { UsuarioSelect } from "../../interfaces/Usuario";
 import {
-    CATEGORIAS,
     STATUS_OPCOES,
-    type Categoria,
     type PostagemRequest,
+    type PostagemResponse,
     type Status,
 } from "../../interfaces/Postagem";
+import {
+    formatarDataHora,
+    FORMULARIO_INICIAL,
+    gerarSlug,
+    hidratarPostagem,
+    montarPayloadPostagem,
+    validarPostagemForm,
+} from "../../utils/postagemForm";
+import AutoresSelector from "./AutoresSelector";
+import EditoriaisSelector from "./EditoriaisSelector";
+import IntertitulosEditor, { type IntertituloDraft } from "./IntertitulosEditor";
+import MidiasManager from "./MidiasManager";
 import styles from "./CadastroPostagem.module.css";
 
-const FORMULARIO_INICIAL: PostagemRequest = {
-    categoria: "MUNICIPIOS",
-    status: "RASCUNHO",
+type CadastroPostagemProps = {
+    autores: UsuarioSelect[] | undefined;
+    postagemEmEdicao?: PostagemResponse | null;
+    onPostagemCriada?: () => void;
+    onCancelar?: () => void;
 };
 
-const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined }) => {
+const CadastroPostagem = ({
+    autores,
+    postagemEmEdicao,
+    onPostagemCriada,
+    onCancelar,
+}: CadastroPostagemProps) => {
     const [formulario, setFormulario] = useState<PostagemRequest>(FORMULARIO_INICIAL);
+    const [slugEditadoManualmente, setSlugEditadoManualmente] = useState(false);
+    const [revisorId, setRevisorId] = useState("");
+    const [dataPublicacao, setDataPublicacao] = useState("");
     const [mensagemErro, setMensagemErro] = useState("");
     const [mensagemSucesso, setMensagemSucesso] = useState("");
     const [estaEnviando, setEstaEnviando] = useState(false);
-    const [imagensSelecionadas, setImagensSelecionadas] = useState<File[]>([]);
-    const [videoSelecionado, setVideoSelecionado] = useState<File | null>(null);
-    const inputImagensRef = useRef<HTMLInputElement>(null);
-    const inputVideoRef = useRef<HTMLInputElement>(null);
 
-    const limparUploads = () => {
-        setImagensSelecionadas([]);
-        setVideoSelecionado(null);
-
-        if (inputImagensRef.current) {
-            inputImagensRef.current.value = "";
-        }
-
-        if (inputVideoRef.current) {
-            inputVideoRef.current.value = "";
-        }
-    };
-
-    const atualizarCampo = <K extends keyof PostagemRequest>(
-        campo: K,
-        valor: PostagemRequest[K],
-    ) => {
-        setFormulario((estadoAtual) => ({
-            ...estadoAtual,
-            [campo]: valor,
-        }));
+    const limparMensagens = useCallback(() => {
         setMensagemErro("");
         setMensagemSucesso("");
-    };
+    }, []);
 
-    const enviarFormulario = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        setMensagemErro("");
-        setMensagemSucesso("");
+    const limparCapaDoForm = useCallback(() => {
+        setFormulario((atual) => ({ ...atual, imagemCapa: "", foto: "" }));
+    }, []);
 
-        const titulo = formulario.titulo?.trim();
-        const conteudo = formulario.conteudo?.trim();
+    const gerenciadorMidias = usePostagemMidias({
+        onErro: setMensagemErro,
+        onLimparMensagens: limparMensagens,
+        onCapaRemovida: limparCapaDoForm,
+    });
+    const { hidratar: hidratarMidias, limpar: limparMidias } = gerenciadorMidias;
 
-        if (!titulo) {
-            setMensagemErro("Informe o título da postagem.");
-            return;
-        }
+    const estaEditando = Boolean(postagemEmEdicao?.id);
 
-        if (!conteudo) {
-            setMensagemErro("Escreva o conteúdo da postagem.");
-            return;
-        }
-
-        if (!formulario.categoria) {
-            setMensagemErro("Selecione uma categoria para a postagem.");
-            return;
-        }
-
-        setEstaEnviando(true);
-
-        try {
-            let urlCapa = formulario.foto || "";
-
-            if (imagensSelecionadas.length > 0) {
-                const formData = new FormData();
-                formData.append("file", imagensSelecionadas[0]);
-
-                const respostaUpload = await fetch(API_ENDPOINTS.uploadAsset, {
-                    method: "POST",
-                    body: formData,
-                    credentials: "include", // remova se /assets/upload for público
-                });
-
-                if (!respostaUpload.ok) {
-                    throw new Error("Falha ao enviar a imagem para o servidor.");
-                }
-
-                const dadosUpload: { filename?: string } = await respostaUpload.json();
-
-                if (!dadosUpload.filename) {
-                    throw new Error("O servidor não retornou o nome da imagem enviada.");
-                }
-
-                urlCapa = API_ENDPOINTS.asset(dadosUpload.filename);
-            }
-
-            const postagem: PostagemRequest = {
-                ...formulario,
-                foto: urlCapa,
-                autorId:
-                    formulario.autorId ??
-                    (autores && autores.length > 0 ? autores[0].id : undefined),
-                categoria: formulario.categoria || "MUNICIPIOS",
-                status: formulario.status || "RASCUNHO",
-            };
-
-            if (postagem.autorId === undefined || postagem.autorId === "") {
-                throw new Error(
-                    "Nenhum autor disponível. Verifique se existem usuários cadastrados.",
-                );
-            }
-
-            await PostagemController.criarPostagem(postagem);
-
-            setMensagemSucesso("Postagem cadastrada com sucesso!");
+    useEffect(() => {
+        limparMensagens();
+        if (!postagemEmEdicao) {
             setFormulario(FORMULARIO_INICIAL);
-            limparUploads();
-        } catch (error: unknown) {
-            const mensagem =
-                error instanceof Error
-                    ? error.message
-                    : "Não foi possível cadastrar a postagem.";
-            setMensagemErro(mensagem);
-        } finally {
-            setEstaEnviando(false);
+            setSlugEditadoManualmente(false);
+            setRevisorId("");
+            setDataPublicacao("");
+            limparMidias();
+            return;
         }
+        const dados = hidratarPostagem(postagemEmEdicao);
+        setFormulario(dados.formulario);
+        setSlugEditadoManualmente(dados.slugEditadoManualmente);
+        setRevisorId(dados.revisorId);
+        setDataPublicacao(dados.dataPublicacao);
+        hidratarMidias(dados.midias, dados.midiaPorIntertitulo);
+    }, [postagemEmEdicao, limparMensagens, hidratarMidias, limparMidias]);
+
+    const atualizarCampo = <K extends keyof PostagemRequest>(campo: K, valor: PostagemRequest[K]) => {
+        setFormulario((atual) => ({ ...atual, [campo]: valor }));
+        limparMensagens();
+    };
+
+    const alternarAutor = (id: string) => {
+        const atuais = formulario.usuariosIds ?? [];
+        atualizarCampo(
+            "usuariosIds",
+            atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id],
+        );
     };
 
     const alterarCampoTexto = (
@@ -140,60 +98,108 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
         const { name, value } = event.target;
         const campo = name as keyof PostagemRequest;
 
-        if (campo === "categoria") {
-            atualizarCampo(campo, value as Categoria);
+        if (campo === "titulo") {
+            setFormulario((atual) => ({
+                ...atual,
+                titulo: value,
+                slug: slugEditadoManualmente ? atual.slug : gerarSlug(value),
+            }));
+            limparMensagens();
             return;
         }
-
+        if (campo === "slug") {
+            setSlugEditadoManualmente(true);
+            atualizarCampo("slug", value);
+            return;
+        }
         if (campo === "status") {
             atualizarCampo(campo, value as Status);
             return;
         }
 
-        if (campo === "autorId") {
-            atualizarCampo(
-                campo,
-                value ? (/^\d+$/.test(value) ? Number(value) : value) : undefined,
-            );
-            return;
-        }
-
-        setFormulario((estadoAtual) => ({
-            ...estadoAtual,
-            [name]: value,
-        }));
-        setMensagemErro("");
-        setMensagemSucesso("");
-    };
-
-    const alterarArquivos = (event: ChangeEvent<HTMLInputElement>) => {
-        const arquivos = event.target.files;
-        if (!arquivos?.length) {
-            setImagensSelecionadas([]);
-            return;
-        }
-
-        setImagensSelecionadas(Array.from(arquivos));
-    };
-
-    const alterarVideo = (event: ChangeEvent<HTMLInputElement>) => {
-        const arquivo = event.target.files?.[0] ?? null;
-        setVideoSelecionado(arquivo);
+        setFormulario((atual) => ({ ...atual, [name]: value }));
+        limparMensagens();
     };
 
     const limparFormulario = () => {
         setFormulario(FORMULARIO_INICIAL);
-        setMensagemErro("");
-        setMensagemSucesso("");
-        limparUploads();
+        setSlugEditadoManualmente(false);
+        setRevisorId("");
+        setDataPublicacao("");
+        limparMidias();
+        limparMensagens();
     };
+
+    const enviarFormulario = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (estaEnviando || gerenciadorMidias.validandoMidia) return;
+
+        limparMensagens();
+        const erroValidacao = validarPostagemForm(
+            formulario,
+            gerenciadorMidias.midias,
+            postagemEmEdicao?.slug,
+        );
+        if (erroValidacao) {
+            setMensagemErro(erroValidacao);
+            return;
+        }
+
+        setEstaEnviando(true);
+        try {
+            const urlCapa = await gerenciadorMidias.enviarEObterCapa(
+                formulario.imagemCapa || formulario.foto || "",
+            );
+            const payload = montarPayloadPostagem(formulario, urlCapa, postagemEmEdicao?.slug);
+
+            if (estaEditando && postagemEmEdicao?.id) {
+                await PostagemController.atualizarPostagem(postagemEmEdicao.id, payload);
+            } else {
+                await PostagemController.criarPostagem(payload);
+            }
+
+            setMensagemSucesso(
+                estaEditando ? "Postagem atualizada com sucesso!" : "Postagem cadastrada com sucesso!",
+            );
+            if (!estaEditando) limparFormulario();
+            onPostagemCriada?.();
+        } catch (error: unknown) {
+            setMensagemErro(
+                error instanceof Error
+                    ? error.message
+                    : estaEditando
+                        ? "Não foi possível atualizar a postagem."
+                        : "Não foi possível cadastrar a postagem.",
+            );
+        } finally {
+            setEstaEnviando(false);
+        }
+    };
+
+    const capaAtual =
+        gerenciadorMidias.midias.find((m) => m.isCapa)?.caminhoUrl ||
+        formulario.imagemCapa ||
+        formulario.foto ||
+        "";
 
     return (
         <section className={styles.card} aria-labelledby="cadastro-postagem-title">
             <div className={styles.heading}>
                 <div>
                     <span className={styles.eyebrow}>Editorial</span>
-                    <h2 id="cadastro-postagem-title">Cadastrar nova postagem</h2>
+                    <h2 id="cadastro-postagem-title">
+                        {estaEditando ? "Editar postagem" : "Cadastrar nova postagem"}
+                    </h2>
+                    {postagemEmEdicao &&
+                        (postagemEmEdicao.dataCriacao ||
+                            postagemEmEdicao.dataEdicao ||
+                            postagemEmEdicao.dataPublicacao) && (
+                            <small className={styles.helperText}>
+                                Criado em: {formatarDataHora(postagemEmEdicao.dataCriacao)} |
+                                Atualizado em: {formatarDataHora(postagemEmEdicao.dataEdicao)} |
+                                Publicado em: {formatarDataHora(postagemEmEdicao.dataPublicacao)}
+                            </small>
+                        )}
                 </div>
                 <span className={styles.badge}>{formulario.status ?? "RASCUNHO"}</span>
             </div>
@@ -201,10 +207,11 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
             <form className={styles.form} onSubmit={enviarFormulario} noValidate>
                 <div className={styles.grid}>
                     <label className={styles.field}>
-                        <span>Título</span>
+                        <span>Título *</span>
                         <input
                             name="titulo"
                             type="text"
+                            maxLength={255}
                             value={formulario.titulo ?? ""}
                             onChange={alterarCampoTexto}
                             placeholder="Digite o título da matéria"
@@ -213,13 +220,15 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                     </label>
 
                     <label className={styles.field}>
-                        <span>Subtítulo</span>
+                        <span>Subtítulo *</span>
                         <input
                             name="subtitulo"
                             type="text"
+                            maxLength={255}
                             value={formulario.subtitulo ?? ""}
                             onChange={alterarCampoTexto}
                             placeholder="Resumo curto"
+                            required
                         />
                     </label>
 
@@ -228,6 +237,7 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                         <input
                             name="chapeu"
                             type="text"
+                            maxLength={255}
                             value={formulario.chapeu ?? ""}
                             onChange={alterarCampoTexto}
                             placeholder="Ex: Destaque da semana"
@@ -235,45 +245,21 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                     </label>
 
                     <label className={styles.field}>
-                        <span>Categoria</span>
-                        <select
-                            name="categoria"
-                            value={formulario.categoria ?? "MUNICIPIOS"}
+                        <span>Slug (URL) *</span>
+                        <input
+                            name="slug"
+                            type="text"
+                            maxLength={255}
+                            value={formulario.slug ?? ""}
                             onChange={alterarCampoTexto}
-                        >
-                            {CATEGORIAS.map((categoria) => (
-                                <option key={categoria} value={categoria}>
-                                    {categoria}
-                                </option>
-                            ))}
-                        </select>
+                            placeholder="gerado-automaticamente-do-titulo"
+                            required
+                        />
                     </label>
 
                     <label className={styles.field}>
-                        <span>Autor</span>
-                        <select
-                            name="autorId"
-                            value={formulario.autorId ?? autores?.[0]?.id ?? ""}
-                            onChange={alterarCampoTexto}
-                        >
-                            {!autores?.length && (
-                                <option value="">Nenhum autor disponível</option>
-                            )}
-                            {autores?.map((autor) => (
-                                <option key={autor.id} value={autor.id}>
-                                    {autor.nome}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className={styles.field}>
-                        <span>Status</span>
-                        <select
-                            name="status"
-                            value={formulario.status ?? "RASCUNHO"}
-                            onChange={alterarCampoTexto}
-                        >
+                        <span>Status *</span>
+                        <select name="status" value={formulario.status ?? "RASCUNHO"} onChange={alterarCampoTexto}>
                             {STATUS_OPCOES.map((statusOpcao) => (
                                 <option key={statusOpcao} value={statusOpcao}>
                                     {statusOpcao}
@@ -282,8 +268,45 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                         </select>
                     </label>
 
+                    <label className={styles.field}>
+                        <span>Data de publicação</span>
+                        <input
+                            type="datetime-local"
+                            value={dataPublicacao}
+                            onChange={(e) => {
+                                setDataPublicacao(e.target.value);
+                                limparMensagens();
+                            }}
+                        />
+                    </label>
+
+                    <label className={styles.field}>
+                        <span>Revisor</span>
+                        <select
+                            value={revisorId}
+                            onChange={(e) => {
+                                setRevisorId(e.target.value);
+                                limparMensagens();
+                            }}
+                        >
+                            <option value="">Sem revisor definido</option>
+                            {autores?.map((autor) => (
+                                <option key={String(autor.id)} value={String(autor.id)}>
+                                    {autor.nome}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+                    <AutoresSelector
+                        autores={autores}
+                        selecionados={formulario.usuariosIds ?? []}
+                        onChange={(usuariosIds) => atualizarCampo("usuariosIds", usuariosIds)}
+                    />
+
+
                     <label className={styles.fieldFull}>
-                        <span>Conteúdo</span>
+                        <span>Conteúdo *</span>
                         <textarea
                             name="conteudo"
                             value={formulario.conteudo ?? ""}
@@ -294,36 +317,46 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                         />
                     </label>
 
-                    <label className={styles.field}>
-                        <span>Imagens</span>
-                        <input
-                            ref={inputImagensRef}
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            onChange={alterarArquivos}
+                    <fieldset
+                        className={styles.fieldFull}
+                        style={{
+                            border: "1px solid var(--color-border, #d8e0e6)",
+                            borderRadius: "8px",
+                            padding: "0.75rem 1rem",
+                        }}
+                    >
+                        <legend style={{ padding: "0 0.35rem", fontWeight: 600 }}>Editoriais *</legend>
+                        <EditoriaisSelector
+                            selecionados={formulario.editoriaisIds ?? []}
+                            onChange={(editoriaisIds) => atualizarCampo("editoriaisIds", editoriaisIds)}
                         />
-                        {imagensSelecionadas.length > 0 && (
-                            <small className={styles.helperText}>
-                                {imagensSelecionadas.length} imagem(ns) selecionada(s). A primeira será a destaque e a segunda a capa.
-                            </small>
-                        )}
-                    </label>
+                    </fieldset>
 
-                    <label className={styles.field}>
-                        <span>Vídeo</span>
-                        <input
-                            ref={inputVideoRef}
-                            type="file"
-                            accept="video/*"
-                            onChange={alterarVideo}
-                        />
-                        {videoSelecionado && (
-                            <small className={styles.helperText}>
-                                {videoSelecionado.name}
-                            </small>
-                        )}
-                    </label>
+                    <IntertitulosEditor
+                        intertitulos={(formulario.intertitulos ?? []) as IntertituloDraft[]}
+                        onChange={(intertitulos) => atualizarCampo("intertitulos", intertitulos)}
+                    />
+
+                    <MidiasManager
+                        midias={gerenciadorMidias.midias}
+                        capaAtual={capaAtual}
+                        urlMidiaInput={gerenciadorMidias.urlMidiaInput}
+                        onUrlChange={(valor) => {
+                            gerenciadorMidias.setUrlMidiaInput(valor);
+                            setMensagemErro("");
+                        }}
+                        validando={gerenciadorMidias.validandoMidia}
+                        desabilitado={estaEnviando}
+                        inputRef={gerenciadorMidias.inputMidiasRef}
+                        onAdicionarArquivos={gerenciadorMidias.adicionarArquivos}
+                        onAdicionarPorUrl={gerenciadorMidias.adicionarPorUrl}
+                        onAtualizar={gerenciadorMidias.atualizarMidia}
+                        onDefinirCapa={gerenciadorMidias.definirCapa}
+                        onRemover={gerenciadorMidias.removerMidia}
+                        intertitulos={formulario.intertitulos ?? []}
+                        midiaPorIntertitulo={gerenciadorMidias.midiaPorIntertitulo}
+                        onVincularIntertitulo={gerenciadorMidias.vincularIntertitulo}
+                    />
                 </div>
 
                 {mensagemErro && (
@@ -338,11 +371,29 @@ const CadastroPostagem = ({ autores }: { autores: UsuarioSelect[] | undefined })
                 )}
 
                 <div className={styles.actions}>
-                    <button type="button" className={styles.secondary} onClick={limparFormulario}>
+                    {onCancelar && (
+                        <button type="button" className={styles.secondary} onClick={onCancelar}>
+                            Fechar
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        className={styles.secondary}
+                        disabled={gerenciadorMidias.validandoMidia || estaEnviando}
+                        onClick={limparFormulario}
+                    >
                         Limpar
                     </button>
-                    <button type="submit" className={styles.primary} disabled={estaEnviando}>
-                        {estaEnviando ? "Salvando..." : "Salvar postagem"}
+                    <button
+                        type="submit"
+                        className={styles.primary}
+                        disabled={estaEnviando || gerenciadorMidias.validandoMidia}
+                    >
+                        {estaEnviando
+                            ? "Salvando..."
+                            : estaEditando
+                                ? "Salvar alterações"
+                                : "Salvar postagem"}
                     </button>
                 </div>
             </form>

@@ -1,3 +1,4 @@
+// src/interfaces/Auth.ts
 import type { UsuarioSelect } from "./Usuario";
 
 export interface AuthenticatedUser {

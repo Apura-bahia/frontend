@@ -15,7 +15,17 @@ const cargos = [
     { id: "EDITOR_CHEFE", nome: "Editor Chefe" },
 ];
 
-const CadastrarUsuarioPage = () => {
+interface CadastrarUsuarioPageProps {
+    embutido?: boolean;
+    onUsuarioCadastrado?: () => void;
+    onCancelar?: () => void;
+}
+
+const CadastrarUsuarioPage = ({
+    embutido = false,
+    onUsuarioCadastrado,
+    onCancelar,
+}: CadastrarUsuarioPageProps) => {
     const [estaEnviando, setEstaEnviando] = useState(false);
     const [mensagemErro, setMensagemErro] = useState("");
     const [mensagemSucesso, setMensagemSucesso] = useState("");
@@ -48,6 +58,7 @@ const CadastrarUsuarioPage = () => {
 
             setMensagemSucesso("Usuário cadastrado com sucesso.");
             form.reset();
+            onUsuarioCadastrado?.();
         } catch (error) {
             setMensagemErro(
                 error instanceof UsuarioRequestError
@@ -59,57 +70,81 @@ const CadastrarUsuarioPage = () => {
         }
     };
 
-    return (
-        <section className="pages__section">
-            <CardForm titleHeader="Cadastrar Usuário">
-                <Form onSubmit={submitForm}>
-                    <ContainerInput>
-                        <Label description="Nome" htmlFor="nome" />
-                        <TextInput id="nome" name="nome" type="text" autoComplete="given-name" required />
-                    </ContainerInput>
+    const conteudoFormulario = (
+        <CardForm titleHeader="Cadastrar Usuário">
+            <Form onSubmit={submitForm}>
+                <ContainerInput>
+                    <Label description="Nome" htmlFor="nome" />
+                    <TextInput id="nome" name="nome" type="text" autoComplete="given-name" required />
+                </ContainerInput>
 
-                    <ContainerInput>
-                        <Label description="Sobrenome" htmlFor="sobrenome" />
-                        <TextInput id="sobrenome" name="sobrenome" type="text" autoComplete="family-name" required />
-                    </ContainerInput>
+                <ContainerInput>
+                    <Label description="Sobrenome" htmlFor="sobrenome" />
+                    <TextInput id="sobrenome" name="sobrenome" type="text" autoComplete="family-name" required />
+                </ContainerInput>
 
-                    <ContainerInput>
-                        <Label description="E-mail" htmlFor="email" />
-                        <TextInput id="email" name="email" type="email" autoComplete="email" required />
-                    </ContainerInput>
+                <ContainerInput>
+                    <Label description="E-mail" htmlFor="email" />
+                    <TextInput id="email" name="email" type="email" autoComplete="email" required />
+                </ContainerInput>
 
-                    <ContainerInput>
-                        <Label description="Senha" htmlFor="senha" />
-                        <TextInput id="senha" name="senha" type="password" autoComplete="new-password" required />
-                    </ContainerInput>
+                <ContainerInput>
+                    <Label description="Senha" htmlFor="senha" />
+                    <TextInput id="senha" name="senha" type="password" autoComplete="new-password" required />
+                </ContainerInput>
 
-                    <ContainerInput>
-                        <Label description="Biografia" htmlFor="biografia" />
-                        <TextArea id="biografia" name="biografia" rows={5} />
-                    </ContainerInput>
+                <ContainerInput>
+                    <Label description="Biografia" htmlFor="biografia" />
+                    <TextArea id="biografia" name="biografia" rows={5} />
+                </ContainerInput>
 
-                    <ContainerInput>
-                        <Label description="Foto de perfil" htmlFor="fotoUrl" />
-                        <MidiaInput id="fotoUrl" name="fotoUrl" type="file" accept="image/*" required />
-                    </ContainerInput>
+                <ContainerInput>
+                    <Label description="Foto de perfil" htmlFor="fotoUrl" />
+                    <MidiaInput id="fotoUrl" name="fotoUrl" type="file" accept="image/*" required />
+                </ContainerInput>
 
-                    <ContainerInput>
-                        <Label description="Cargo" htmlFor="cargo" />
-                        <SelectInput data={cargos} name="cargo" id="cargo" required />
-                    </ContainerInput>
+                <ContainerInput>
+                    <Label description="Cargo" htmlFor="cargo" />
+                    <SelectInput data={cargos} name="cargo" id="cargo" required />
+                </ContainerInput>
 
-                    {mensagemErro && <p role="alert">{mensagemErro}</p>}
-                    {mensagemSucesso && <p role="status">{mensagemSucesso}</p>}
+                {mensagemErro && <p role="alert">{mensagemErro}</p>}
+                {mensagemSucesso && <p role="status">{mensagemSucesso}</p>}
 
+                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
                     <Button
                         description={estaEnviando ? "Cadastrando..." : "Cadastrar usuário"}
                         type="submit"
                         disabled={estaEnviando}
                     />
-                </Form>
-            </CardForm>
-        </section>
+                    {onCancelar && (
+                        <button
+                            type="button"
+                            onClick={onCancelar}
+                            style={{
+                                border: "1px solid var(--color-border)",
+                                borderRadius: "0.8rem",
+                                padding: "0.85rem 1.2rem",
+                                background: "transparent",
+                                color: "var(--color-primary)",
+                                font: "inherit",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Fechar
+                        </button>
+                    )}
+                </div>
+            </Form>
+        </CardForm>
     );
+
+    if (embutido) {
+        return conteudoFormulario;
+    }
+
+    return <section className="pages__section">{conteudoFormulario}</section>;
 };
 
 export default CadastrarUsuarioPage;

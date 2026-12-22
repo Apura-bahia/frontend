@@ -27,3 +27,15 @@ export interface AtualizarUsuarioRequest {
     fotoUrl?: string;
     senha?: string;
 }
+
+export interface UsuarioRequest {
+    nome: string;
+    sobrenome?: string;
+    email: string;
+    senha: string;
+    biografia?: string;
+    fotoUrl?: string;
+    cargo?: string;
+    ativo?: boolean;
+}
+

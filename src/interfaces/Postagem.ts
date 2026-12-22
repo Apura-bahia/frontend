@@ -10,7 +10,6 @@ export default interface Postagem {
     subtitulo?: string;
     chapeu?: string;
     conteudo?: string;
-    categoria?: Categoria;
     dataCriacao?: string;
     dataEdicao?: string;
     dataPublicacao?: string;
@@ -33,7 +32,6 @@ export interface PostagemRequest {
     conteudo?: string;
     slug?: string;
     imagemCapa?: string;
-    categoria?: Categoria;
     autorId?: string | number;
     status?: Status;
     foto?: string;
@@ -49,8 +47,13 @@ export interface PostagemResponse extends Postagem {
     nomeAutor?: string;
 }
 
-export const CATEGORIAS = ["POLITICA", "ECONOMIA", "ESPORTES", "ENTRETENIMENTO", "GERAL", "MUNICIPIOS"] as const;
-export type Categoria = typeof CATEGORIAS[number];
+export const STATUS_OPCOES = [
+    "RASCUNHO",
+    "REVISAO",
+    "PUBLICADA",
+    "REJEITADA",
+    "EDITADO",
+    "ARQUIVADA",
+] as const;
 
-export const STATUS_OPCOES = ["RASCUNHO", "REVISAO", "EDITADO", "POSTADA", "PUBLICADA"] as const;
 export type Status = typeof STATUS_OPCOES[number];

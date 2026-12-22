@@ -55,7 +55,7 @@ const Home = () => {
                     );
                 }
 
-                return alvos.includes(normalizarTexto(post.categoria));
+                return alvos.includes(normalizarTexto(post.editoriais.));
             })
             .slice(0, 5);
     };

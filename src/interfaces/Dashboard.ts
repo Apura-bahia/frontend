@@ -9,10 +9,9 @@ export interface DashboardSummary {
     usuarios?: number;
 }
 
-export type SecaoDashboard = "painel" | "noticias" | "usuarios";
+export type SecaoDashboard = "painel" | "noticias" | "usuarios" | "midias" | "perfil";
 
 export interface ItemMenuDashboard {
-    id: SecaoDashboard | "midias" | "banners";
+    id: SecaoDashboard;
     label: string;
-    disponivel: boolean;
 }

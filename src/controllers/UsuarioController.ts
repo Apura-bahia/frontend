@@ -1,7 +1,22 @@
 import { API_ENDPOINTS } from "../config/api";
-import type { AtualizarUsuarioRequest, Usuario } from "../interfaces/Usuario";
+import type {
+    AtualizarUsuarioRequest,
+    Usuario,
+    UsuarioRequest,
+} from "../interfaces/Usuario";
+import { MidiaController } from "./MidiaController";
 
-export default class UsuarioController {
+export class UsuarioRequestError extends Error {
+    public readonly status?: number;
+
+    constructor(message: string, status?: number) {
+        super(message);
+        this.name = "UsuarioRequestError";
+        this.status = status;
+    }
+}
+
+export class UsuarioController {
     public static async listar(signal?: AbortSignal): Promise<Usuario[]> {
         const resposta = await fetch(API_ENDPOINTS.usuarios, {
             credentials: "include",
@@ -9,7 +24,10 @@ export default class UsuarioController {
         });
 
         if (!resposta.ok) {
-            throw new Error(`Erro ao listar usuários (${resposta.status}).`);
+            throw new UsuarioRequestError(
+                `Erro ao listar usuários (${resposta.status}).`,
+                resposta.status,
+            );
         }
 
         const dados = (await resposta.json()) as Usuario[] | { data?: Usuario[] } | null;
@@ -17,7 +35,11 @@ export default class UsuarioController {
         return dados?.data ?? [];
     }
 
-    public static async cadastrar(dto: UsuarioRequestDTO): Promise<Usuario> {
+    public static async uploadFoto(arquivo: File): Promise<string> {
+        return MidiaController.enviarArquivo(arquivo);
+    }
+
+    public static async cadastrar(dto: UsuarioRequest): Promise<Usuario> {
         const resposta = await fetch(API_ENDPOINTS.usuarios, {
             method: "POST",
             credentials: "include",
@@ -27,7 +49,10 @@ export default class UsuarioController {
 
         if (!resposta.ok) {
             const erro = await resposta.text();
-            throw new Error(erro || `Não foi possível cadastrar o usuário (${resposta.status}).`);
+            throw new UsuarioRequestError(
+                erro || `Não foi possível cadastrar o usuário (${resposta.status}).`,
+                resposta.status,
+            );
         }
 
         const texto = await resposta.text();
@@ -47,10 +72,15 @@ export default class UsuarioController {
 
         if (!resposta.ok) {
             const erro = await resposta.text();
-            throw new Error(erro || `Não foi possível atualizar o perfil (${resposta.status}).`);
+            throw new UsuarioRequestError(
+                erro || `Não foi possível atualizar o perfil (${resposta.status}).`,
+                resposta.status,
+            );
         }
 
         const texto = await resposta.text();
         return texto ? (JSON.parse(texto) as Usuario) : ({} as Usuario);
     }
 }
+
+export default UsuarioController;
