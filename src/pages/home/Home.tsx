@@ -12,6 +12,16 @@ const normalizarTexto = (valor?: string) =>
         .toLowerCase()
         .trim();
 
+const obterTimestamp = (post: Postagem) => {
+    const data = post.dataPublicacao || post.dataCriacao;
+    if (!data) return 0;
+    const time = new Date(data.replace(" ", "T")).getTime();
+    return Number.isNaN(time) ? 0 : time;
+};
+
+const isPublicada = (post: Postagem) =>
+    normalizarTexto(post.status) === "publicada";
+
 const Home = () => {
     const postagens = useLoaderData() as Postagem[] | null | undefined;
     const navigation = useNavigation();
@@ -42,10 +52,14 @@ const Home = () => {
         );
     }
 
+    const postagensPublicadas = postagens
+        .filter(isPublicada)
+        .sort((a, b) => obterTimestamp(b) - obterTimestamp(a));
+
     const getPostagensPorEditorial = (...slugsOuNomes: string[]) => {
         const alvos = slugsOuNomes.map(normalizarTexto);
 
-        return postagens
+        return postagensPublicadas
             .filter(
                 (post) =>
                     Array.isArray(post.editoriais) &&
@@ -69,7 +83,7 @@ const Home = () => {
         <main>
             <section className={`${styles.home__section} ${styles.page}`}>
                 <Editorial
-                    articles={postagens.slice(-5).reverse()}
+                    articles={postagensPublicadas.slice(0, 5)}
                     corFundo="transparent"
                     temaEscuro={false}
                     linkEditorial="/ultimasNoticias"

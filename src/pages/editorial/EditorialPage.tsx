@@ -40,28 +40,32 @@ const EditorialPage = ({ editorial }: EditorialPageProps) => {
 
     const editorialArticles = Array.isArray(postagens)
         ? postagens
-              .filter((post) => {
-                  if (
-                      editorialProcurado === "ULTIMAS NOTICIAS" ||
-                      editorialProcurado === "ULTIMASNOTICIAS"
-                  ) {
-                      return true;
-                  }
+            .filter((post) => {
+                if (normalizarTexto(post.status) !== "PUBLICADA") {
+                    return false;
+                }
 
-                  return (
-                      Array.isArray(post.editoriais) &&
-                      post.editoriais.some(
-                          (ed) =>
-                              alvosEditorial.includes(normalizarTexto(ed.slug)) ||
-                              alvosEditorial.includes(normalizarTexto(ed.nome)),
-                      )
-                  );
-              })
-              .sort((a, b) => {
-                  const timeA = normalizarData(a.dataPublicacao || a.dataCriacao)?.getTime() ?? 0;
-                  const timeB = normalizarData(b.dataPublicacao || b.dataCriacao)?.getTime() ?? 0;
-                  return timeB - timeA;
-              })
+                if (
+                    editorialProcurado === "ULTIMAS NOTICIAS" ||
+                    editorialProcurado === "ULTIMASNOTICIAS"
+                ) {
+                    return true;
+                }
+
+                return (
+                    Array.isArray(post.editoriais) &&
+                    post.editoriais.some(
+                        (ed) =>
+                            alvosEditorial.includes(normalizarTexto(ed.slug)) ||
+                            alvosEditorial.includes(normalizarTexto(ed.nome)),
+                    )
+                );
+            })
+            .sort((a, b) => {
+                const timeA = normalizarData(a.dataPublicacao || a.dataCriacao)?.getTime() ?? 0;
+                const timeB = normalizarData(b.dataPublicacao || b.dataCriacao)?.getTime() ?? 0;
+                return timeB - timeA;
+            })
         : [];
 
     return (
@@ -92,17 +96,19 @@ const EditorialPage = ({ editorial }: EditorialPageProps) => {
                             (Array.isArray(post.editoriais) ? post.editoriais[0]?.nome : undefined) ||
                             editorial;
 
-                        const midiaCapa =
-                            post.midias?.find((m) => m.isCapa) ??
-                            post.midias?.find((m) => m.caminhoUrl === post.imagemCapa);
+                        const midias = Array.isArray(post.midias) ? post.midias : [];
+                        const capaUrl = post.imagemCapa?.trim();
+                        const midiaCapa = capaUrl
+                            ? midias.find((m) => m.caminhoUrl?.trim() === capaUrl)
+                            : midias[0];
 
                         const imagem =
-                            post.imagemCapa ||
+                            capaUrl ||
                             midiaCapa?.caminhoUrl ||
                             post.imagemDestaque ||
                             editorialImgFallback;
 
-                        const altImagem = midiaCapa?.altText || titulo;
+                        const altImagem = midiaCapa?.altText?.trim() || titulo;
 
                         return (
                             <Link

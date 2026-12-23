@@ -8,6 +8,5 @@ export interface Midia {
     legenda?: string;
     altura?: number;
     largura?: number;
-    isCapa?: boolean;
     posicao?: number;
 }

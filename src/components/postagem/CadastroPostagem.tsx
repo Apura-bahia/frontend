@@ -19,8 +19,8 @@ import {
 import AutoresSelector from "./AutoresSelector";
 import EditoriaisSelector from "./EditoriaisSelector";
 import IntertitulosEditor, { type IntertituloDraft } from "./IntertitulosEditor";
-import MidiasManager from "./MidiasManager";
 import styles from "./CadastroPostagem.module.css";
+import MidiasManager from "./MidiasManager";
 
 type CadastroPostagemProps = {
     autores: UsuarioSelect[] | undefined;
@@ -76,20 +76,12 @@ const CadastroPostagem = ({
         setSlugEditadoManualmente(dados.slugEditadoManualmente);
         setRevisorId(dados.revisorId);
         setDataPublicacao(dados.dataPublicacao);
-        hidratarMidias(dados.midias, dados.midiaPorIntertitulo);
+        hidratarMidias(dados.midias, {});
     }, [postagemEmEdicao, limparMensagens, hidratarMidias, limparMidias]);
 
     const atualizarCampo = <K extends keyof PostagemRequest>(campo: K, valor: PostagemRequest[K]) => {
         setFormulario((atual) => ({ ...atual, [campo]: valor }));
         limparMensagens();
-    };
-
-    const alternarAutor = (id: string) => {
-        const atuais = formulario.usuariosIds ?? [];
-        atualizarCampo(
-            "usuariosIds",
-            atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id],
-        );
     };
 
     const alterarCampoTexto = (
@@ -135,8 +127,18 @@ const CadastroPostagem = ({
         if (estaEnviando || gerenciadorMidias.validandoMidia) return;
 
         limparMensagens();
+
+        const intertitulosPreenchidos = (formulario.intertitulos ?? [])
+            .filter((item) => item.titulo?.trim() || item.descricao?.trim())
+            .map((item, idx) => ({ ...item, posicao: idx + 1 }));
+
+        const formularioAjustado: PostagemRequest = {
+            ...formulario,
+            intertitulos: intertitulosPreenchidos,
+        };
+
         const erroValidacao = validarPostagemForm(
-            formulario,
+            formularioAjustado,
             gerenciadorMidias.midias,
             postagemEmEdicao?.slug,
         );
@@ -148,9 +150,13 @@ const CadastroPostagem = ({
         setEstaEnviando(true);
         try {
             const urlCapa = await gerenciadorMidias.enviarEObterCapa(
-                formulario.imagemCapa || formulario.foto || "",
+                formularioAjustado.imagemCapa || formularioAjustado.foto || "",
             );
-            const payload = montarPayloadPostagem(formulario, urlCapa, postagemEmEdicao?.slug);
+            const payload = montarPayloadPostagem(
+                formularioAjustado,
+                urlCapa,
+                postagemEmEdicao?.slug,
+            );
 
             if (estaEditando && postagemEmEdicao?.id) {
                 await PostagemController.atualizarPostagem(postagemEmEdicao.id, payload);
@@ -304,7 +310,6 @@ const CadastroPostagem = ({
                         onChange={(usuariosIds) => atualizarCampo("usuariosIds", usuariosIds)}
                     />
 
-
                     <label className={styles.fieldFull}>
                         <span>Conteúdo *</span>
                         <textarea
@@ -346,6 +351,7 @@ const CadastroPostagem = ({
                             setMensagemErro("");
                         }}
                         validando={gerenciadorMidias.validandoMidia}
+                        origemValidacao={gerenciadorMidias.origemValidacao}
                         desabilitado={estaEnviando}
                         inputRef={gerenciadorMidias.inputMidiasRef}
                         onAdicionarArquivos={gerenciadorMidias.adicionarArquivos}
@@ -353,9 +359,6 @@ const CadastroPostagem = ({
                         onAtualizar={gerenciadorMidias.atualizarMidia}
                         onDefinirCapa={gerenciadorMidias.definirCapa}
                         onRemover={gerenciadorMidias.removerMidia}
-                        intertitulos={formulario.intertitulos ?? []}
-                        midiaPorIntertitulo={gerenciadorMidias.midiaPorIntertitulo}
-                        onVincularIntertitulo={gerenciadorMidias.vincularIntertitulo}
                     />
                 </div>
 

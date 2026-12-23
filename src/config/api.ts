@@ -17,7 +17,7 @@ export const API_ENDPOINTS = {
     articleStatus: (id: string | number) =>
         `${API_BASE_URL}/postagens/${id}/status`,
     editoriais: `${API_BASE_URL}/editoriais`, // confirme a rota de GET/POST no Spring Boot
-    midias: `${API_BASE_URL}/midias`,         // confirme a rota de GET no Spring Boot
-    uploadAsset: `${API_BASE_URL}/assets/upload`,
+    midias: `${API_BASE_URL}/api/midias`,
+    uploadAsset: `${API_BASE_URL}/api/midias/upload`,
     asset: (filename: string) => `${API_BASE_URL}/assets/${filename}`,
 } as const;

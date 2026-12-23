@@ -6,6 +6,19 @@ interface NoticiaLocationState {
     noticia?: Postagem;
 }
 
+const normalizarTexto = (valor?: string) =>
+    String(valor ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toUpperCase();
+
+const normalizarData = (data?: string) => {
+    if (!data) return 0;
+    const dateObj = new Date(data.replace(" ", "T").split(".")[0]);
+    return Number.isNaN(dateObj.getTime()) ? 0 : dateObj.getTime();
+};
+
 const formatarDataEHora = (dataString?: string) => {
     if (!dataString) return { data: "", hora: "" };
 
@@ -82,12 +95,13 @@ const Noticia = () => {
         `https://ui-avatars.com/api/?name=${encodeURIComponent(nomeAutor)}&background=0A3622&color=fff`;
 
     const midias = Array.isArray(noticiaBruta.midias) ? noticiaBruta.midias : [];
-    const midiaCapa =
-        midias.find((m) => m.isCapa) ??
-        midias.find((m) => m.caminhoUrl === noticiaBruta.imagemCapa);
+    const capaUrl = noticiaBruta.imagemCapa?.trim();
+    const midiaCapa = capaUrl
+        ? midias.find((m) => m.caminhoUrl?.trim() === capaUrl) ?? midias[0]
+        : midias[0];
 
     const imagemCerta =
-        noticiaBruta.imagemCapa ||
+        capaUrl ||
         midiaCapa?.caminhoUrl ||
         noticiaBruta.imagemDestaque;
 
@@ -107,8 +121,17 @@ const Noticia = () => {
 
     const ultimasNoticias = Array.isArray(todasAsPostagens)
         ? todasAsPostagens
-            .filter((post) => post.titulo !== titulo && post.slug !== noticiaBruta.slug)
-            .reverse()
+            .filter(
+                (post) =>
+                    normalizarTexto(post.status) === "PUBLICADA" &&
+                    post.titulo !== titulo &&
+                    post.slug !== noticiaBruta.slug
+            )
+            .sort(
+                (a, b) =>
+                    normalizarData(b.dataPublicacao || b.dataCriacao) -
+                    normalizarData(a.dataPublicacao || a.dataCriacao)
+            )
             .slice(0, 4)
         : [];
 
@@ -149,7 +172,7 @@ const Noticia = () => {
                         {imagemCerta && (
                             <img
                                 src={imagemCerta}
-                                alt={midiaCapa?.altText || titulo}
+                                alt={midiaCapa?.altText?.trim() || titulo}
                                 className={styles.article__image}
                             />
                         )}

@@ -4,18 +4,36 @@ import type Article from "../../interfaces/Postagem";
 import styles from "./SearchPage.module.css";
 
 const SearchPage = () => {
-    const articles = useLoaderData() as Article[];
+    const articles = useLoaderData() as Article[] | null | undefined;
     const [searchParams] = useSearchParams();
     const query = searchParams.get("q")?.trim() || "";
     const normalizedQuery = query.toLocaleLowerCase("pt-BR");
-    const results = articles.filter((article) => {
-        const searchableText = [article.titulo, article.subtitulo, article.conteudo, article.categoria]
-            .filter(Boolean)
-            .join(" ")
-            .toLocaleLowerCase("pt-BR");
 
-        return searchableText.includes(normalizedQuery);
-    });
+    const results =
+        normalizedQuery && Array.isArray(articles)
+            ? articles.filter((article) => {
+                  if ((article.status ?? "").trim().toUpperCase() !== "PUBLICADA") {
+                      return false;
+                  }
+
+                  const editoriaisTexto = Array.isArray(article.editoriais)
+                      ? article.editoriais.flatMap((ed) => [ed.nome, ed.slug])
+                      : [];
+
+                  const searchableText = [
+                      article.titulo,
+                      article.subtitulo,
+                      article.conteudo,
+                      article.chapeu,
+                      ...editoriaisTexto,
+                  ]
+                      .filter(Boolean)
+                      .join(" ")
+                      .toLocaleLowerCase("pt-BR");
+
+                  return searchableText.includes(normalizedQuery);
+              })
+            : [];
 
     return (
         <main className={styles.page}>

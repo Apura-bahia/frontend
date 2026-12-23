@@ -217,7 +217,6 @@ export const validarPostagemForm = (
     if (!formulario.conteudo?.trim()) return "Escreva o conteúdo da postagem.";
     if (!formulario.editoriaisIds?.length) return "Selecione pelo menos um editorial.";
     if (!formulario.usuariosIds?.length) return "Selecione pelo menos um autor.";
-    if (intertitulos.length === 0) return "Adicione pelo menos um intertítulo.";
 
     for (const [idx, it] of intertitulos.entries()) {
         if (!it.titulo?.trim()) return `Informe o título do intertítulo #${idx + 1}.`;
